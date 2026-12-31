@@ -1,0 +1,229 @@
+// Draft engine: pure functions, no DOM, so every rule can be tested.
+import { CHAMPS, COUNTERS, ROLES, SERIES } from './data.js';
+
+// F = team with first pick, S = the other team. Standard 20-step tournament draft.
+export const ORDER = ('F.b S.b F.b S.b F.b S.b F.p S.p S.p F.p F.p S.p ' +
+  'S.b F.b S.b F.b S.p F.p F.p S.p').split(' ').map(x => ({ who: x[0], type: x[2] === 'b' ? 'ban' : 'pick' }));
+
+export const other = team => (team === 'C9' ? 'KC' : 'C9');
+export const teamAt = (first, i) => (ORDER[i].who === 'F' ? first : other(first));
+const has = (name, tag) => CHAMPS[name].tags.includes(tag);
+const SRC_WEIGHT = { cast: 1, soloq: 0.8, starter: 0.6 };
+
+// Real game -> 20 ordered actions.
+export function realActions(game) {
+  const n = { C9: { ban: 0, pick: 0 }, KC: { ban: 0, pick: 0 } };
+  return ORDER.map((step, i) => {
+    const team = teamAt(game.first, i);
+    const raw = (step.type === 'ban' ? game.bans : game.picks)[team][n[team][step.type]++];
+    const [champ, role] = raw.split(':');
+    return { team, type: step.type, champ, role };
+  });
+}
+
+// Fearless: every champion picked in an earlier game is gone for both teams.
+export function lockedBefore(games, g) {
+  const locked = {};
+  games.slice(0, g).forEach((game, i) => game.actions.forEach(a => {
+    if (a.type === 'pick') locked[a.champ] = i + 1;
+  }));
+  return locked;
+}
+
+// Best legal role assignment for a set of picks, or null when they cannot fit five roles.
+export function assignRoles(picks) {
+  let best = null;
+  const walk = (i, used, cost, out) => {
+    if (best && cost >= best.cost) return;
+    if (i === picks.length) { best = { cost, roles: { ...out } }; return; }
+    const p = picks[i];
+    const options = p.role ? [p.role] : CHAMPS[p.champ].roles;
+    options.forEach((role, rank) => {
+      if (used.has(role)) return;
+      used.add(role); out[p.champ] = role;
+      walk(i + 1, used, cost + rank, out);
+      used.delete(role); delete out[p.champ];
+    });
+  };
+  walk(0, new Set(), 0, {});
+  return best && best.roles;
+}
+
+export function readState({ games, g, pools }) {
+  const game = games[g], actions = game.actions, step = actions.length;
+  const locked = lockedBefore(games, g);
+  const gone = new Set([...Object.keys(locked), ...actions.map(a => a.champ)]);
+  const picks = { C9: [], KC: [] }, bans = { C9: [], KC: [] };
+  actions.forEach(a => (a.type === 'pick' ? picks : bans)[a.team].push(a));
+  const roles = { C9: assignRoles(picks.C9) || {}, KC: assignRoles(picks.KC) || {} };
+  const openRoles = t => ROLES.filter(r => !Object.values(roles[t]).includes(r));
+  return { game, actions, step, done: step >= ORDER.length, locked, gone, picks, bans, roles, openRoles, pools,
+    turn: step < ORDER.length ? { team: teamAt(game.first, step), type: ORDER[step].type } : null };
+}
+
+// Can this team still fit the champion into a free role?
+const roleFor = (st, team, champ) => {
+  const fit = assignRoles([...st.picks[team], { champ }]);
+  return fit ? fit[champ] : null;
+};
+const openAnswers = (st, champ, enemy) => (COUNTERS[champ] || [])
+  .filter(c => !st.gone.has(c.by) && c.by !== champ && roleFor(st, enemy, c.by));
+const inPool = (st, team, champ, role) => (st.pools[team][role] || []).includes(champ);
+
+// Plan checks: anchor, one core, late insurance, engage, frontline, damage mix.
+export function plan(st, team) {
+  const names = st.picks[team].map(p => p.champ);
+  const find = f => names.filter(f);
+  const core = find(n => has(n, 'core'));
+  const late = find(n => CHAMPS[n].peak === 3);
+  const ad = find(n => CHAMPS[n].dmg === 'AD').length;
+  return {
+    anchor: names[0] || null, core, late,
+    engage: find(n => has(n, 'engage')), front: find(n => has(n, 'front')),
+    ad, ap: names.length - ad, count: names.length,
+  };
+}
+
+export function scorePick(st, team, champ) {
+  const c = CHAMPS[champ], enemy = other(team), mine = st.picks[team], theirs = st.picks[enemy];
+  const role = roleFor(st, team, champ);
+  if (st.gone.has(champ) || !role) return null;
+  const why = [], add = (pts, text) => { if (pts) why.push({ pts, text }); };
+  const p = plan(st, team), late = (mine.length + 1) / 5;
+  const enemyLeft = 5 - theirs.length;
+
+  // Early picks are about patch priority, late picks about answers and holes.
+  add(c.prio * (2 - 0.25 * mine.length), `Priority ${c.prio} of 3 on this patch`);
+  if (inPool(st, team, champ, role)) add(3, `Comfort pick for the ${role} player`);
+
+  theirs.forEach(t => {
+    const hit = (COUNTERS[t.champ] || []).find(x => x.by === champ);
+    if (hit) add(3 * SRC_WEIGHT[hit.src], `Answers their ${t.champ}`);
+  });
+  (COUNTERS[champ] || []).forEach(x => {
+    if (theirs.some(t => t.champ === x.by)) add(-3.5 * SRC_WEIGHT[x.src], `Walks into their ${x.by}`);
+  });
+  if (enemyLeft > 0) {
+    const open = openAnswers(st, champ, enemy);
+    if (!COUNTERS[champ]) add(-1, 'No counter notes yet: exposure unknown');
+    if (open.length) add(-Math.min(3, open.length * 1.1), `Leaves ${open.map(x => x.by).join(', ')} open as an answer`);
+  }
+
+  if (!mine.length) add((c.roles.length - 1) * 0.7, `Anchor can flex between ${c.roles.join(' and ')}`);
+  if (has(champ, 'core')) p.core.length ? add(-2.5, `Second core next to ${p.core[0]}: they fight over the same gold`)
+    : add(0.8 + 1.6 * late, 'Gives the team its one core');
+  if (c.peak === 3 && !p.late.length) add(0.8 + 1.6 * late, 'Late-game insurance');
+  if (has(champ, 'engage') && !p.engage.length) add(0.6 + 1.6 * late, 'Adds the missing engage');
+  if (has(champ, 'front') && !p.front.length) add(0.6 + 1.6 * late, 'Adds the missing frontline');
+  if (mine.length >= 2) {
+    if (!p[c.dmg.toLowerCase()]) add(0.8 + 1.2 * late, `First ${c.dmg} damage, breaks single-resist stacking`);
+    else if (mine.length >= 3 && !p[c.dmg === 'AD' ? 'ap' : 'ad']) add(-2, `Team stays all ${c.dmg}`);
+  }
+
+  const dive = theirs.filter(t => has(t.champ, 'dive')).length;
+  const tanks = theirs.filter(t => has(t.champ, 'tank'));
+  if (dive >= 2 && (has(champ, 'antidash') || has(champ, 'peel'))) add(1.4, `Protects against ${dive} divers`);
+  if (dive >= 2 && has(champ, 'still')) add(-1.4, `Immobile into ${dive} divers`);
+  if (tanks.length && has(champ, 'antitank')) add(Math.min(2.4, 1.2 * tanks.length), `Shreds ${tanks.map(t => t.champ).join(' and ')}`);
+
+  return finish(champ, role, why);
+}
+
+export function scoreBan(st, team, champ) {
+  const c = CHAMPS[champ], enemy = other(team);
+  const role = roleFor(st, enemy, champ);
+  if (st.gone.has(champ) || !role) return null; // never waste a ban on a filled role
+  const why = [], add = (pts, text) => { if (pts) why.push({ pts, text }); };
+  add(c.prio * 1.2, `Priority ${c.prio} of 3 on this patch`);
+  st.picks[team].forEach(p => {
+    const hit = (COUNTERS[p.champ] || []).find(x => x.by === champ);
+    if (hit) add(3 * SRC_WEIGHT[hit.src], `Protects your ${p.champ}`);
+  });
+  if (inPool(st, enemy, champ, role)) add(1.6, `Comfort pick for their ${role} player`);
+  const missing = plan(st, enemy);
+  if (missing.count >= 3 && !missing.engage.length && has(champ, 'engage')) add(1, 'They still need engage');
+  if (missing.count >= 3 && !missing.late.length && c.peak === 3) add(1, 'They still need late game');
+  return finish(champ, role, why);
+}
+
+function finish(champ, role, why) {
+  why.sort((a, b) => Math.abs(b.pts) - Math.abs(a.pts));
+  return { champ, role, why, score: why.reduce((s, w) => s + w.pts, 0) };
+}
+
+export function rank(st) {
+  if (st.done) return [];
+  const f = st.turn.type === 'pick' ? scorePick : scoreBan;
+  return Object.keys(CHAMPS).map(n => f(st, st.turn.team, n)).filter(Boolean)
+    .sort((a, b) => b.score - a.score || a.champ.localeCompare(b.champ));
+}
+
+// One call, never a list. The gap to second place says how firm it is.
+export function decide(st) {
+  const list = rank(st);
+  if (!list.length) return null;
+  const gap = list.length > 1 ? list[0].score - list[1].score : 9;
+  return { ...list[0], gap, firm: gap >= 1 ? 'Clear call' : gap >= 0.4 ? 'Lean' : 'Coin flip', next: list.slice(1, 4) };
+}
+
+// Holes the enemy can still use against you.
+export function exposed(st, team) {
+  return st.picks[team].flatMap(p => openAnswers(st, p.champ, other(team)).map(x => ({ mine: p.champ, by: x.by, src: x.src })));
+}
+
+// Opponent habits, using only games already played (no peeking ahead).
+export function habits(games, g, team) {
+  const count = {}, sum = games.slice(0, g).filter(x => x.actions.length === ORDER.length);
+  sum.forEach((game, i) => game.actions.forEach((a, k) => {
+    if (a.team !== team || a.type !== 'ban') return;
+    const row = (count[a.champ] ||= { champ: a.champ, n: 0, early: 0, last: 0 });
+    row.n++; row.last = i + 1; if (k < 6) row.early++;
+  }));
+  return { games: sum.length, rows: Object.values(count).sort((a, b) => b.n - a.n || b.last - a.last) };
+}
+
+// Repeat-ban rule, backtested walk-forward on GRID data (tools/analyze.py):
+// bans the opponent already used early in this series first, then the patch
+// list. Found 66% of Game 2 early bans in 5 guesses vs 52% for the patch
+// list alone (2026, LEC+LCS); 61% vs 48% in Games 3-5. Same pattern in 2025.
+export const REPEAT_BAN_EVIDENCE = {
+  g2: { rule: 66, base: 52, bans: 786 }, g35: { rule: 61, base: 48, bans: 585 },
+  note: 'Five guesses, LEC and LCS 2026. Same pattern in 2025. Game 1 uses the patch list only.',
+};
+
+// Early-ban rates from the last 60 regular-season games in the GRID data,
+// which ends 12 October, before the Worlds patch. Not patch 26.20 rates.
+export const PATCH_BAN_LIST = ['Cassiopeia', 'Nocturne', 'Vi', 'Olaf', 'Lee Sin', 'Ryze'];
+const patchRank = champ => {
+  const i = PATCH_BAN_LIST.indexOf(champ);
+  return i === -1 ? -CHAMPS[champ].prio : PATCH_BAN_LIST.length - i;
+};
+
+export function repeatBans(games, g, team, locked = {}, size = 5) {
+  const before = games.slice(0, g).filter(x => x.actions.length === ORDER.length);
+  const used = {};
+  before.forEach(game => game.actions.slice(0, 6).forEach(a => {
+    if (a.team === team && a.type === 'ban') used[a.champ] = (used[a.champ] || 0) + 1;
+  }));
+  const gone = new Set(Object.keys(locked));
+  const names = Object.keys(CHAMPS).filter(n => !gone.has(n));
+  const ranked = names.sort((a, b) =>
+    (used[b] || 0) - (used[a] || 0) || patchRank(b) - patchRank(a) || a.localeCompare(b));
+  return {
+    games: before.length,
+    rows: ranked.slice(0, size).map(champ => ({
+      champ, used: used[champ] || 0, of: before.length,
+      why: used[champ] ? `Early-banned in ${used[champ]} of ${before.length} earlier games`
+        : 'From the patch list: last 60 regular-season games, GRID data ends 12 October',
+    })),
+  };
+}
+
+export function poolLeft(locked) {
+  return ROLES.map(role => {
+    const all = Object.values(CHAMPS).filter(c => c.roles.includes(role));
+    return { role, total: all.length, left: all.filter(c => !locked[c.name]).length };
+  });
+}
+
+export const loadSeries = () => SERIES.games.map(game => ({ first: game.first, winner: game.winner, actions: realActions(game) }));

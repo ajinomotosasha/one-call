@@ -50,16 +50,22 @@ main{padding-block:28px 40px}.cols{display:grid;grid-template-columns:minmax(0,1
 .team h3{font-size:20px;padding-bottom:6px;border-bottom:4px solid var(--ink)}.team.us h3{border-color:var(--sky)}
 .bans{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:4px;margin-block:8px}
 .bans span{border:1px solid var(--line);border-radius:4px;padding:3px 6px;font-size:13px;min-height:28px;color:var(--red);text-decoration:line-through;overflow-wrap:anywhere}
+.bans span.skipped{color:var(--soft);text-decoration:none}
 .slot{display:grid;align-content:center;min-height:54px;background:var(--panel);border-radius:6px;padding:6px 12px;margin-top:6px}
 .slot b{font:700 19px/1.1 "Saira Semi Condensed",sans-serif}.slot small{color:var(--soft);font-size:14px}
 .now{outline:3px solid var(--sky);outline-offset:-3px}.note{color:var(--soft);margin-top:12px}
 table{width:100%;border-collapse:collapse}th,td{text-align:start;padding:9px 8px 9px 0;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
 td.miss{color:var(--red);font-weight:600}
 @media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
-#habits{margin-bottom:36px}</style>
+#habits{margin-bottom:36px}
+#brief-text{flex:1 1 100%;width:100%;min-height:180px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:8px;font:inherit;white-space:pre-wrap}
+</style>
 <main class="wrap">
 <details><summary>New series</summary><div class="tools"><input id="team-a" placeholder="Team A name" aria-label="Team A name"><input id="team-b" placeholder="Team B name" aria-label="Team B name"><button id="newseries">Start new series</button><button id="demo">C9 vs KC demo</button></div></details>
-  <section aria-labelledby="hh"><h2 id="hh"></h2><p class="note" id="hs"></p><div id="habits"></div></section>
+  <section aria-labelledby="hh"><h2 id="hh"></h2><p class="note" id="hs"></p><div id="habits"></div>
+    <div class="tools" id="brief-controls"><button id="copy-brief">Copy brief</button><textarea id="brief-text" rows="8" aria-label="Brief text" readonly hidden></textarea></div>
+    <p class="note" id="brief-status" role="status"></p>
+  </section>
 <div class="cols">
   <section aria-labelledby="bh"><div class="head"><h2 id="bh"></h2>
       <div class="seg"><select id="firstpick" aria-label="First pick"></select><button id="back">Back</button><button id="next">Next real move</button><button id="clear">Clear game</button></div></div>

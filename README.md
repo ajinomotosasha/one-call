@@ -13,6 +13,7 @@ A Fearless Draft board for League of Legends coaches. Every turn it gives **one*
 - How much of each role's pool is left under Fearless rules?
 - What does each role need for our plan, and where are players caught alone?
 - Which top, jungle, bot and support types fit our plan?
+- What should we share with the team between games?
 
 ## Does it work?
 
@@ -84,7 +85,7 @@ Picks and bans come from the public record at gol.gg. GRID hackathon data must n
 The first prototype was written with Claude. Development continued with the Muse AI agent: the repeat-ban feature, flex-role fix, full 173-champion list and tests were built by the agent, and the project was opened and inspected in WebStorm 2026.3.2 (headless inspection, clean).
 
 The original game plan and map were built with Muse AI agent from a written spec; project opened, inspected and formatted in WebStorm 2026.3.2; Junie was not used for that work.
-Junie built the role types for top, jungle, bot and support from champion tags.
+Junie built the mobile-friendly game-plan table, role types for top, jungle, bot and support from champion tags, role-type task labels, the between-games copy brief, and skipped-ban handling with tests.
 
 Fan-made. Not affiliated with or endorsed by Riot Games, Cloud9, Karmine Corp, GRID or JetBrains.
 

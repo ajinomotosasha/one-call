@@ -58,11 +58,11 @@ td.miss{color:var(--red);font-weight:600}
 @media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
 #habits{margin-bottom:36px}</style>
 <main class="wrap">
-<section aria-labelledby="nsh"><h2 id="nsh">New series</h2><div class="tools"><input id="team-a" placeholder="Team A name" aria-label="Team A name"><input id="team-b" placeholder="Team B name" aria-label="Team B name"><button id="newseries">Start new series</button><button id="demo">C9 vs KC demo</button><select id="firstpick" aria-label="First pick"></select></div></section>
+<details><summary>New series</summary><div class="tools"><input id="team-a" placeholder="Team A name" aria-label="Team A name"><input id="team-b" placeholder="Team B name" aria-label="Team B name"><button id="newseries">Start new series</button><button id="demo">C9 vs KC demo</button></div></details>
   <section aria-labelledby="hh"><h2 id="hh"></h2><p class="note" id="hs"></p><div id="habits"></div></section>
 <div class="cols">
   <section aria-labelledby="bh"><div class="head"><h2 id="bh"></h2>
-      <div class="seg"><button id="back">Back</button><button id="next">Next real move</button><button id="clear">Clear game</button></div></div>
+      <div class="seg"><select id="firstpick" aria-label="First pick"></select><button id="back">Back</button><button id="next">Next real move</button><button id="clear">Clear game</button></div></div>
     <div class="board" id="board"></div><p class="note" id="stage"></p></section>
   <section aria-labelledby="ph"><h2 id="ph">Does the draft hold together?</h2>
     <table><thead><tr><th>Check</th><th id="pa"></th><th id="pb"></th></tr></thead><tbody id="plan"></tbody></table></section>

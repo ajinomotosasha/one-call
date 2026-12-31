@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CHAMPS, COUNTERS, SERIES } from '../js/data.js';
+import { CHAMPS, COUNTERS, POOLS, SERIES } from '../js/data.js';
 import { ORDER, realActions, assignRoles, decide, exposed, habits, loadSeries, lockedBefore, rank, readState, repeatBans } from '../js/engine.js';
 
 const NO_POOLS = { C9: {}, KC: {} };
@@ -88,6 +88,21 @@ test('habits only use games already played', () => {
   assert.deepEqual([g5.games, g5.rows[0].champ, g5.rows[0].n], [4, "K'Sante", 4]);
 });
 
+test('a skipped ban completes the game without counting as a champion ban', () => {
+  const games = loadSeries();
+  const firstBan = games[0].actions.findIndex(a => a.type === 'ban');
+  const skipped = games[0].actions[firstBan];
+  const otherEarlyBans = games[0].actions.slice(0, 6)
+    .filter(a => a.team === skipped.team && a.type === 'ban' && a.champ && a !== skipped)
+    .map(a => a.champ);
+  games[0].actions[firstBan] = { ...skipped, champ: null };
+
+  assert.equal(readState({ games, g: 0, pools: NO_POOLS }).done, true);
+  assert.equal(habits(games, 1, skipped.team).rows.some(row => row.champ === null), false);
+  const nextGameBans = repeatBans(games, 1, skipped.team, lockedBefore(games, 1));
+  for (const champ of otherEarlyBans) assert.ok(nextGameBans.rows.some(row => row.champ === champ && row.used === 1), champ);
+});
+
 test('repeat bans put series memory first and respect fearless locks', () => {
   const games = loadSeries();
   const g5 = repeatBans(games, 4, 'KC', lockedBefore(games, 4));
@@ -150,7 +165,7 @@ test('buff label does not change repeatBans order', () => {
 
 import { DEFAULT_PATCH, MID_TYPES } from '../js/data.js';
 import { LEAGUE, TEAM_REFERENCE } from '../js/map-reference.js';
-import { effectivePatch, flip, gamePlan, ROLE_TYPES } from '../js/engine.js';
+import { effectivePatch, flip, gamePlan, ROLE_TYPES, seriesBrief } from '../js/engine.js';
 
 test('game plan: No plan leaves decide and repeatBans exactly as before', () => {
   const games = loadSeries();
@@ -197,6 +212,15 @@ test('game plan role-type selections constrain suggestions for every role', () =
   }
 });
 
+test('game plan task follows the selected role type and stays the plan task for any', () => {
+  const games = Array.from({ length: 5 }, () => ({ first: 'C9', winner: null, actions: [] }));
+  const st = readState({ games, g: 0, pools: NO_POOLS });
+  const top = planName => gamePlan(st, 'KC', planName, 'any', { top: 'dive' }).find(row => row.role === 'top');
+
+  assert.equal(top('late').task, 'Dive');
+  assert.equal(gamePlan(st, 'KC', 'late').find(row => row.role === 'top').task, 'Tank');
+});
+
 test('game plan role-type selection reports whether the picked champion matches', () => {
   const games = Array.from({ length: 5 }, () => ({ first: 'C9', winner: null, actions: [] }));
   const st = readState({ games, g: 0, pools: NO_POOLS });
@@ -207,6 +231,56 @@ test('game plan role-type selection reports whether the picked champion matches'
   const top = type => gamePlan(st, 'KC', 'late', 'any', { top: type }).find(x => x.role === 'top');
   assert.equal(top('dive').picked.fits, true);
   assert.equal(top('late').picked.fits, false);
+});
+
+const briefState = (g = 3, plan = 'none') => {
+  const games = loadSeries();
+  games[g].actions = [];
+  const state = { games, g, pools: structuredClone(POOLS) };
+  return {
+    ...state, ...readState(state), names: { C9: 'Cloud9', KC: 'Karmine Corp' },
+    plan, midType: 'any', roleTypes: {}, demo: true,
+  };
+};
+
+test('series brief matches the exact demo text before Game 4', () => {
+  assert.equal(seriesBrief(briefState(), 'KC'), [
+    'One Call brief: Karmine Corp vs Cloud9, before Game 4',
+    'First pick: Karmine Corp',
+    '',
+    'Bans Cloud9 are likely to repeat:',
+    '1. Seraphine (3 of 3 games)',
+    '2. Caitlyn (2 of 3 games)',
+    '3. Qiyana (2 of 3 games)',
+    '4. Nocturne (1 of 3 games)',
+    '5. Viktor (1 of 3 games)',
+    '',
+    'Fearless has locked 30 champions.',
+    'Left per role: top 49, jungle 47, mid 44, bot 27, support 35.',
+    '',
+    'The ban list was tested on Worlds 2026. Everything else is a reference. Staff and players decide.',
+  ].join('\n'));
+});
+
+test('series brief lists all five game-plan roles without recommending fearless-locked champions', () => {
+  const state = briefState(3, 'dive');
+  const locked = lockedBefore(state.games, state.g);
+  const brief = seriesBrief(state, 'KC');
+  const lines = brief.split('\n').filter(line => /^(Top|Jungle|Mid|Bot|Support):/.test(line));
+
+  assert.equal(lines.length, 5);
+  assert.ok(lines.includes('Top: Dive with the team. Still pickable: Ambessa, Nocturne, Zaahen'));
+  for (const line of lines) for (const champ of Object.keys(locked)) assert.ok(!line.includes(champ), `${champ} in ${line}`);
+});
+
+test('Game 1 series brief names the patch list as its ban source', () => {
+  const state = briefState(0);
+  state.names = { C9: 'Team A', KC: 'Team B' };
+  const brief = seriesBrief(state, 'C9');
+
+  assert.match(brief, /Bans Team B are likely to use in Game 1:/);
+  assert.match(brief, /\(patch list\)/);
+  assert.doesNotMatch(brief, /\(\d+ of \d+ games\)/);
 });
 
 test('flip mirrors squares between the two bases', () => {

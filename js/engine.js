@@ -335,11 +335,12 @@ export function gamePlan(st, team, planName, midType = 'any') {
 }
 
 // --- Map squares -----------------------------------------------------------
-// Columns A-H left to right, rows 1-8 bottom to top. A1 is always our base,
-// H8 the enemy base. flip() gives the same square seen from the other base.
+// Columns A-H left to right, rows 1-8 bottom to top. Squares are stored as if
+// our base is A1. flip() mirrors along the river: it gives the same square seen
+// from the other base. Top stays top, and Baron and Dragon keep their squares.
 export function flip(square) {
-  const col = 'ABCDEFGH'.indexOf(square[0]);
-  return `${'ABCDEFGH'[7 - col]}${9 - Number(square[1])}`;
+  const col = 'ABCDEFGH'.indexOf(square[0]), row = Number(square[1]) - 1;
+  return `${'ABCDEFGH'[7 - row]}${8 - col}`;
 }
 
 export const MAP_DEFAULTS = {

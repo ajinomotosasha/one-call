@@ -3,7 +3,7 @@ import { LEAGUE, TEAM_REFERENCE } from './map-reference.js';
 import { MAP_DEFAULTS, MID_TYPE_NOTES, ORDER, REPEAT_BAN_EVIDENCE, decide, effectivePatch, exposed, flip, gamePlan, habits, loadSeries, other, plan, poolLeft, rank, readState, realActions, repeatBans, unavailableReason } from './engine.js';
 import { SERIES } from './data.js';
 
-const $ = id => document.getElementById(id), KEY = 'one-call-v5';
+const $ = id => document.getElementById(id), KEY = 'one-call-v6';
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const raw = t => S.names?.[t] || TEAMS[t].name;
@@ -186,18 +186,19 @@ function fillSquareInputs() {
   $('gp-obj').value = m.objectives.map(([sq]) => disp(sq)).join(', ');
   squaresShownFor = `${S.plan}/${S.side}`;
 }
-const center = sq => ['ABCDEFGH'.indexOf(sq[0]) * 40 + 20, (8 - Number(sq[1])) * 40 + 20];
+// The map is drawn as on the player's screen: blue base bottom left, red base top right.
+const center = sq => { const s = disp(sq); return ['ABCDEFGH'.indexOf(s[0]) * 40 + 20, (8 - Number(s[1])) * 40 + 20]; };
 function mapSvg(m) {
   const grid = Array.from({ length: 9 }, (_, i) =>
     `<path d="M${i * 40} 0V320M0 ${i * 40}H320" stroke="var(--line)"/>`).join('');
   const labels = 'ABCDEFGH'.split('').map((c, i) =>
-    `<text x="${i * 40 + 4}" y="316">${disp(c + '1')[0]}</text>`).join('') +
+    `<text x="${i * 40 + 4}" y="316">${c}</text>`).join('') +
     Array.from({ length: 8 }, (_, i) =>
-    `<text x="4" y="${i * 40 + 14}">${disp('A' + (8 - i))[1]}</text>`).join('');
-  const marker = (sq, fill, r, text) => { const [x, y] = center(sq);
+    `<text x="4" y="${i * 40 + 14}">${8 - i}</text>`).join('');
+  const marker = (sq, fill, r, text, ink = '#fff') => { const [x, y] = center(sq);
     return `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" opacity="0.85"/>` +
-      (text ? `<text x="${x}" y="${y + 4}" text-anchor="middle" style="fill:#fff">${text}</text>` : ''); };
-  return `<svg viewBox="0 0 320 320" role="img" aria-label="Map squares, A1 our base, H8 enemy base">
+      (text ? `<text x="${x}" y="${y + 4}" text-anchor="middle" style="fill:${ink}">${text}</text>` : ''); };
+  return `<svg viewBox="0 0 320 320" role="img" aria-label="Map squares A1 to H8, our base at ${disp('A1')}">
     <rect width="320" height="320" fill="var(--panel)"/>${grid}
     <polygon points="20,40 40,20 300,280 280,300" fill="var(--sky)" opacity="0.45"/>
     <path d="M21 300 L21 22 L299 22" fill="none" stroke="var(--soft)" stroke-width="5" opacity="0.6"/>
@@ -207,10 +208,10 @@ function mapSvg(m) {
     ${m.objectives.map(([sq, name]) => { const [x, y] = center(sq);
       return `<rect x="${x - 13}" y="${y - 13}" width="26" height="26" fill="none" stroke="var(--ink)" stroke-width="2"/>` +
         `<text x="${x}" y="${y - 17}" text-anchor="middle">${name} ${disp(sq)}</text>`; }).join('')}
-    ${m.wards.map(sq => marker(sq, 'var(--sky)', 7, '')).join('')}
+    ${m.wards.map(sq => marker(sq, 'var(--sky)', 13, disp(sq), '#06202e')).join('')}
     ${m.main.map(sq => marker(sq, 'var(--red)', 14, disp(sq))).join('')}
-    <text x="24" y="296">Our base ${disp('A1')}</text>
-    <text x="296" y="36" text-anchor="end">Enemy base ${disp('H8')}</text>
+    <text x="24" y="296">${S.side === 'red' ? 'Enemy' : 'Our'} base A1</text>
+    <text x="296" y="36" text-anchor="end">${S.side === 'red' ? 'Our' : 'Enemy'} base H8</text>
   </svg>`;
 }
 function drawGamePlan(st, you, them) {

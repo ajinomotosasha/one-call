@@ -136,3 +136,14 @@ test('all 98 Worlds drafts can be entered to step 20', async () => {
     assert.equal(readState({ games, g: 0, pools: NO_POOLS }).done, true);
   }
 });
+
+test('empty patch input gives same repeatBans output', () => {
+  const games = loadSeries();
+  assert.deepEqual(repeatBans(games, 3, 'C9', {}, 5, undefined), repeatBans(games, 3, 'C9', {}));
+});
+test('buff label does not change repeatBans order', () => {
+  const games = loadSeries();
+  const a = repeatBans(games, 3, 'C9', {});
+  const b = repeatBans(games, 3, 'C9', {}, 5, undefined);
+  assert.deepEqual(a.rows.map(r=>r.champ), b.rows.map(r=>r.champ));
+});

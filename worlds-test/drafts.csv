@@ -1,0 +1,99 @@
+series,round,excluded,game,first_pick,second_pick,step1,step2,step3,step4,step5,step6,step7,step8,step9,step10,step11,step12,step13,step14,step15,step16,step17,step18,step19,step20
+1,Play-In Round 1,1,1,C9,KC,Seraphine,Vi,Nocturne,K'Sante,Qiyana,Skarner,Karma,Rumble,Lee Sin,Ezreal,Gnar,Nautilus,Orianna,Jhin,Sylas,Akali,Syndra,Locke,Xin Zhao,Miss Fortune
+1,Play-In Round 1,1,2,KC,C9,Nocturne,Seraphine,K'Sante,Caitlyn,Lulu,Qiyana,Vi,Kalista,Renata Glasc,Cassiopeia,Jayce,Akali,Lucian,Olaf,Rakan,Jarvan IV,Wukong,Vel'Koz,Varus,Camille
+1,Play-In Round 1,1,3,C9,KC,Seraphine,Orianna,Caitlyn,Lulu,Viktor,Qiyana,Jarvan IV,Lucian,Nami,Jhin,Alistar,Naafiri,K'Sante,Vayne,Aurora,Sylas,Anivia,Annie,Olaf,Kled
+1,Play-In Round 1,1,4,KC,C9,Nocturne,Seraphine,K'Sante,Caitlyn,Pantheon,Viktor,Qiyana,Yunara,Lulu,Orianna,Renekton,Sylas,Aphelios,Vayne,Draven,Skarner,Zaahen,Xayah,Rakan,Sejuani
+1,Play-In Round 1,1,5,KC,C9,Nocturne,Seraphine,Maokai,Caitlyn,Pantheon,Vayne,Ambessa,K'Sante,Ziggs,Kai'Sa,Rell,Yone,LeBlanc,Poppy,Kha'Zix,Kindred,Shen,Ahri,Trundle,Lillia
+2,Play-In Round 1,0,1,MVK,FUR,Ezreal,Pyke,Pantheon,Nocturne,Akali,Jarvan IV,Olaf,Yunara,Lulu,Ashe,Seraphine,Trundle,Maokai,Sylas,Lee Sin,Locke,Jax,Cassiopeia,Vi,Galio
+2,Play-In Round 1,0,2,MVK,FUR,Ezreal,Nocturne,Renata Glasc,Jarvan IV,Akali,Caitlyn,Lucian,Xayah,Rakan,Milio,Lee Sin,Syndra,Locke,Pantheon,LeBlanc,Ambessa,Wukong,Rumble,Viktor,Ornn
+2,Play-In Round 1,0,3,FUR,MVK,Locke,Ezreal,Nocturne,Renata Glasc,Yone,Sylas,Ryze,Jarvan IV,Jhin,Kai'Sa,Naafiri,Camille,Poppy,Orianna,Shen,Vayne,Kog'Maw,Leona,K'Sante,Zaahen
+3,Play-In Round 1,0,1,C9,FUR,Seraphine,Nocturne,Skarner,Cassiopeia,K'Sante,Karma,Rumble,Kalista,Renata Glasc,Lucian,Milio,Ambessa,Xin Zhao,Vi,Maokai,Akali,Jarvan IV,Qiyana,Syndra,Ahri
+3,Play-In Round 1,0,2,FUR,C9,Maokai,Seraphine,Nocturne,Ezreal,Vi,Pantheon,Lulu,Caitlyn,Bard,Olaf,Yunara,Lee Sin,Skarner,Camille,Gnar,Twisted Fate,K'Sante,Sejuani,Akali,Sylas
+3,Play-In Round 1,0,3,C9,FUR,Ashe,Nocturne,Xayah,Cassiopeia,Jayce,Locke,Ezreal,Sivir,Karma,Naafiri,Orianna,Cho'Gath,Seraphine,Vayne,Gnar,Varus,Viktor,Renekton,Alistar,Volibear
+3,Play-In Round 1,0,4,FUR,C9,Nocturne,Seraphine,Yone,Galio,Jayce,Skarner,Vi,Ziggs,Nautilus,Miss Fortune,Rell,Locke,Aurora,Xin Zhao,Cassiopeia,Gnar,Trundle,Jax,Twisted Fate,Aatrox
+4,Play-In Round 2,0,1,KC,MVK,Nocturne,Rumble,Olaf,Seraphine,Lee Sin,Cassiopeia,Vi,Tristana,Lulu,Syndra,Nautilus,Maokai,Gnar,Yone,Ezreal,Yunara,K'Sante,Jayce,Draven,Ambessa
+4,Play-In Round 2,0,2,MVK,KC,Pantheon,Olaf,Karma,Nocturne,Orianna,Cassiopeia,Rumble,Ashe,Seraphine,Ezreal,Pyke,Galio,Wukong,Ryze,Yone,Jax,Lee Sin,Qiyana,Twisted Fate,Ahri
+4,Play-In Round 2,0,3,KC,MVK,Nocturne,Orianna,Camille,Caitlyn,Olaf,Gnar,Jarvan IV,Wukong,Lucian,Xayah,Rakan,Milio,Cassiopeia,Vayne,Renekton,Taliyah,Kog'Maw,Viktor,Kennen,Yorick
+5,Play-In Round 2,0,1,FUR,MVK,Nocturne,Karma,Pyke,Vi,Lee Sin,Olaf,Lucian,Ezreal,Jarvan IV,Milio,Sejuani,Lulu,Akali,Jayce,Jax,Renekton,Cassiopeia,Syndra,Camille,Zaahen
+5,Play-In Round 2,0,2,MVK,FUR,Akali,Nocturne,Renata Glasc,Caitlyn,Olaf,Seraphine,Vi,Xayah,Rakan,Kog'Maw,Jhin,Nasus,Neeko,Locke,Rumble,Jax,Viktor,Gnar,Bard,Ambessa
+5,Play-In Round 2,0,3,FUR,MVK,Nocturne,Renata Glasc,Pyke,Olaf,Lee Sin,Pantheon,Seraphine,Ziggs,Jayce,Miss Fortune,Twisted Fate,Mel,Jax,Nautilus,Naafiri,Maokai,Leona,Rumble,Skarner,K'Sante
+5,Play-In Round 2,0,4,MVK,FUR,Renata Glasc,Nocturne,Akali,Lee Sin,Trundle,Karma,Olaf,Jax,Pantheon,Corki,Shen,Alistar,Zyra,Kai'Sa,Maokai,Sylas,Sivir,Wukong,Ryze,Taliyah
+6,Play-In Round 3,0,1,KC,MVK,Nocturne,Syndra,Olaf,Rumble,Ezreal,Vi,Lee Sin,Ashe,Seraphine,Jayce,Cassiopeia,Jarvan IV,Nautilus,Viktor,Jhin,K'Sante,Yorick,Zeri,Yuumi,Akali
+6,Play-In Round 3,0,2,MVK,KC,Syndra,Olaf,Renata Glasc,Vi,Nautilus,Nocturne,Rumble,Qiyana,Galio,Lucian,Milio,Ryze,Kog'Maw,Caitlyn,Yone,Jhin,Lulu,Malphite,Hwei,Yunara
+6,Play-In Round 3,0,3,MVK,KC,Renata Glasc,Olaf,Syndra,Vi,Jax,Nocturne,Camille,Viktor,Ezreal,Locke,Twitch,Leona,Rakan,Renekton,Wukong,Trundle,Naafiri,Yone,Aatrox,Zaahen
+7,Round 1,0,1,GEN,IG,Nocturne,Vi,Syndra,Lee Sin,Galio,Cassiopeia,Qiyana,Jarvan IV,Rumble,Ornn,Akali,Aurora,Renata Glasc,Lulu,Lucian,Ezreal,Jhin,Corki,Nautilus,Alistar
+8,Round 1,0,1,HLE,TES,Cassiopeia,Olaf,Qiyana,Vi,Akali,Jayce,Nocturne,Orianna,Lee Sin,Locke,Jhin,Alistar,Nautilus,Corki,Bard,Renekton,Ezreal,Shen,Ambessa,K'Sante
+9,Round 1,0,1,BLG,MKOI,Galio,Vi,Nocturne,Rumble,Qiyana,Cassiopeia,Seraphine,Jarvan IV,Ezreal,Ashe,Akali,Karma,Lee Sin,Twisted Fate,Skarner,Olaf,Sylas,Pantheon,Ambessa,Renekton
+10,Round 1,0,1,AL,KC,Jayce,Vi,Rumble,Qiyana,Syndra,Cassiopeia,Nocturne,Jarvan IV,Orianna,Olaf,Akali,Jax,Seraphine,Ezreal,Nautilus,Lulu,Renata Glasc,Miss Fortune,Neeko,Kalista
+11,Round 1,0,1,DK,G2,Locke,Lucian,Nocturne,Karma,Draven,Caitlyn,Vi,Kalista,Renata Glasc,Syndra,Olaf,Jarvan IV,Lulu,Kled,Seraphine,Orianna,Viktor,Ziggs,Poppy,K'Sante
+12,Round 1,0,1,TL,CFO,Akali,Orianna,Vi,Ezreal,Cassiopeia,Renata Glasc,Lee Sin,Rumble,Qiyana,Galio,Syndra,Viktor,Nautilus,Ashe,Lulu,Draven,Alistar,Jhin,Rakan,Aphelios
+13,Round 1,0,1,T1,LOS,Nocturne,Bard,Cassiopeia,Vi,Poppy,Qiyana,Lee Sin,Syndra,Pantheon,Jhin,Jayce,K'Sante,Locke,Kalista,Akali,Nautilus,Tristana,Alistar,LeBlanc,Rakan
+14,Round 1,0,1,TSW,LYON,Syndra,Vi,Renata Glasc,Qiyana,Olaf,Cassiopeia,Ryze,Ezreal,Nocturne,Lee Sin,Nautilus,Alistar,Jhin,Orianna,Corki,Galio,Anivia,Kai'Sa,Rumble,K'Sante
+15,Round 2,0,1,AL,TES,Akali,Olaf,Ezreal,Qiyana,Vi,Cassiopeia,Orianna,Nocturne,Renata Glasc,Jarvan IV,Rumble,Kalista,Jhin,Ornn,Ashe,Yone,Locke,Lucian,Milio,Ambessa
+16,Round 2,0,1,MKOI,CFO,Lucian,Ezreal,Rumble,Vi,Nocturne,Anivia,Cassiopeia,Akali,Lee Sin,Kalista,Renata Glasc,Olaf,Skarner,Aphelios,K'Sante,Caitlyn,Lulu,Trundle,Qiyana,Tristana
+17,Round 2,0,1,LOS,G2,Olaf,Vi,Jarvan IV,Seraphine,Galio,Syndra,Nocturne,Ezreal,Karma,Jayce,Orianna,K'Sante,Nautilus,Akali,Sivir,LeBlanc,Locke,Kalista,Renata Glasc,Lee Sin
+18,Round 2,0,1,LYON,KC,Jayce,Ezreal,Vi,Nocturne,Qiyana,K'Sante,Wukong,Lee Sin,Rumble,Galio,Syndra,Cassiopeia,Seraphine,Jhin,Caitlyn,Olaf,Renata Glasc,Yunara,Lulu,Kalista
+19,Round 2,0,1,IG,TSW,Olaf,Syndra,Galio,Rumble,Vi,Jayce,Nocturne,Qiyana,Ezreal,Orianna,K'Sante,Locke,Lulu,Nautilus,Renata Glasc,Volibear,Alistar,Ashe,Seraphine,Shen
+20,Round 2,0,1,GEN,HLE,Jayce,Vi,Nocturne,Cassiopeia,Galio,Kalista,Qiyana,Jhin,Pantheon,Rumble,Ezreal,Alistar,Anivia,Locke,Poppy,Akali,Ambessa,Syndra,Leona,Taliyah
+21,Round 2,0,1,T1,DK,Syndra,Nocturne,Cassiopeia,Locke,Qiyana,Rumble,Vi,Kalista,Renata Glasc,Neeko,Caitlyn,Jarvan IV,Akali,Orianna,Taliyah,Olaf,Viktor,Anivia,Jayce,K'Sante
+22,Round 2,0,1,TL,BLG,Cassiopeia,Renata Glasc,Vi,Qiyana,Nocturne,Galio,Ezreal,Lee Sin,Orianna,Jarvan IV,Karma,Camille,Syndra,Ziggs,Olaf,Gnar,Jhin,Locke,K'Sante,Nautilus
+23,Round 3,0,1,HLE,IG,Syndra,Jayce,Orianna,Cassiopeia,Vi,Jhin,Qiyana,Yunara,Lulu,Kalista,Renata Glasc,Nocturne,Galio,Rumble,Locke,Aurora,Annie,Olaf,Lissandra,Kled
+24,Round 3,0,1,TES,G2,Olaf,Qiyana,Galio,Lee Sin,Renata Glasc,Vi,Nocturne,Ezreal,Karma,Orianna,Nautilus,Akali,Kai'Sa,Jarvan IV,Jhin,Renekton,Wukong,Varus,Ambessa,Shen
+25,Round 3,0,1,DK,MKOI,Nocturne,Vi,Olaf,Jarvan IV,Locke,Syndra,Cassiopeia,Ezreal,Karma,Lee Sin,Nautilus,Anivia,Jhin,Pantheon,K'Sante,Skarner,Jayce,Ornn,Kai'Sa,Trundle
+25,Round 3,0,2,MKOI,DK,Olaf,Nocturne,Renata Glasc,Rumble,Orianna,Lucian,Vi,Bard,Jarvan IV,Yunara,Lulu,Caitlyn,Locke,Vayne,Akali,Renekton,Syndra,Gnar,Diana,Irelia
+26,Round 3,0,1,GEN,LYON,Nocturne,Cassiopeia,Ezreal,Akali,Vi,Syndra,Qiyana,Kalista,Renata Glasc,Jhin,Alistar,Olaf,K'Sante,Lee Sin,Jax,LeBlanc,Xin Zhao,Anivia,Rumble,Ahri
+26,Round 3,0,2,GEN,LYON,Jarvan IV,Cassiopeia,Ezreal,Syndra,Wukong,Orianna,Nocturne,Vi,Lulu,Ashe,Seraphine,Yunara,Galio,Sylas,Twisted Fate,Renekton,Akali,Ambessa,Lissandra,Shen
+26,Round 3,0,3,GEN,LYON,Wukong,Cassiopeia,Jarvan IV,Syndra,Sivir,Lee Sin,Ezreal,Lucian,Milio,Jayce,Nautilus,K'Sante,Gnar,Pantheon,Gwen,Trundle,Maokai,Camille,Galio,Tristana
+27,Round 3,0,1,T1,CFO,K'Sante,Renata Glasc,Draven,Nocturne,Syndra,Cassiopeia,Vi,Rumble,Qiyana,Galio,Jhin,Ryze,Anivia,Poppy,Ahri,Nautilus,Alistar,Ambessa,Rakan,Kai'Sa
+28,Round 3,0,1,KC,BLG,Locke,Renata Glasc,Nocturne,Vi,Camille,Qiyana,Lee Sin,Orianna,Jarvan IV,Rumble,Jhin,Ambessa,Syndra,Ezreal,Cassiopeia,Lulu,Nautilus,Alistar,Viktor,Kai'Sa
+29,Round 3,0,1,TSW,LOS,Syndra,Cassiopeia,Nocturne,Qiyana,Jayce,Vi,Lee Sin,Kalista,Renata Glasc,Caitlyn,Elise,Orianna,Locke,Rumble,Ryze,Jarvan IV,Wukong,Akali,Shen,Gnar
+29,Round 3,0,2,TSW,LOS,Syndra,Cassiopeia,Nocturne,Qiyana,Jayce,Olaf,Vi,Ashe,Seraphine,Locke,Nautilus,Galio,Jhin,Jarvan IV,Rumble,K'Sante,Trundle,Miss Fortune,Jax,Kennen
+30,Round 3,0,1,TL,AL,Cassiopeia,Qiyana,Vi,Nautilus,Nocturne,Renata Glasc,Lee Sin,Yunara,Lulu,Lucian,Nami,Orianna,Syndra,Naafiri,Locke,Renekton,Ambessa,Camille,Galio,Skarner
+30,Round 3,0,2,AL,TL,Jarvan IV,Cassiopeia,Ezreal,Vi,Renata Glasc,Qiyana,Nocturne,Xayah,Rakan,Olaf,Annie,Kled,Seraphine,Wukong,Nautilus,Syndra,Pantheon,Jinx,Tahm Kench,Akali
+31,Round 4,0,1,MKOI,T1,Renata Glasc,Cassiopeia,Nocturne,Vi,Jayce,Ezreal,Qiyana,Nautilus,Lee Sin,Alistar,Kai'Sa,Xayah,Locke,Orianna,Taliyah,Camille,Syndra,Akali,Gnar,Ambessa
+31,Round 4,0,2,MKOI,T1,Renata Glasc,Cassiopeia,Jayce,Vi,Camille,Nocturne,Ezreal,Karma,Jarvan IV,Seraphine,Xin Zhao,Jhin,Locke,Olaf,Rumble,Sylas,Orianna,Viktor,Ornn,Gwen
+32,Round 4,0,1,IG,LYON,Wukong,Syndra,Galio,Cassiopeia,Renata Glasc,Orianna,Lulu,Ezreal,Nocturne,Vi,Yunara,Karma,Ambessa,Ahri,K'Sante,Annie,Rumble,Ornn,Aurora,Sylas
+32,Round 4,0,2,LYON,IG,Syndra,Renata Glasc,Orianna,Cassiopeia,Jayce,Wukong,Qiyana,Jhin,Lee Sin,Alistar,Corki,Nautilus,Ahri,Ambessa,Viktor,Twisted Fate,Annie,Olaf,Taliyah,Zaahen
+32,Round 4,0,3,IG,LYON,Akali,Syndra,Locke,Cassiopeia,Ryze,Renata Glasc,Orianna,Lucian,Milio,Caitlyn,Lux,LeBlanc,Naafiri,Jarvan IV,Skarner,Wukong,Xin Zhao,Trundle,Jayce,K'Sante
+33,Round 4,0,1,CFO,KC,Jayce,Qiyana,Renata Glasc,Vi,Lee Sin,Nocturne,Jarvan IV,Wukong,Cassiopeia,Syndra,Rumble,Galio,Jhin,Ezreal,Seraphine,Lulu,Nautilus,Alistar,Kai'Sa,Tristana
+33,Round 4,0,2,CFO,KC,Renata Glasc,Qiyana,Ezreal,Vi,Jayce,Nocturne,Lee Sin,Lulu,Yunara,Caitlyn,Karma,Pantheon,Akali,Orianna,Locke,Renekton,Viktor,Ryze,Ambessa,Camille
+34,Round 4,0,1,BLG,TES,Akali,Olaf,Renata Glasc,Cassiopeia,Nocturne,Ambessa,Vi,Jhin,Qiyana,Nautilus,Orianna,Alistar,Kai'Sa,Locke,K'Sante,Rumble,Viktor,Ezreal,Gnar,Jayce
+34,Round 4,0,2,TES,BLG,Olaf,Nocturne,Ambessa,Cassiopeia,Renata Glasc,Yunara,Jarvan IV,Ashe,Seraphine,Lucian,Milio,Wukong,Sylas,Akali,Rumble,Camille,K'Sante,Locke,Aatrox,LeBlanc
+34,Round 4,0,3,BLG,TES,Akali,Olaf,Rumble,Cassiopeia,Nocturne,Lee Sin,Renata Glasc,Syndra,Lulu,Ambessa,Kalista,Renekton,Ahri,Yunara,Sylas,Xin Zhao,Pantheon,Yone,Maokai,Tristana
+35,Round 4,0,1,TL,LOS,Cassiopeia,Qiyana,Vi,Lee Sin,Renata Glasc,Orianna,Nocturne,Ashe,Seraphine,Ziggs,Nautilus,Syndra,Olaf,Wukong,Camille,Renekton,Trundle,Sylas,Ambessa,Jayce
+35,Round 4,0,2,LOS,TL,Lee Sin,Vi,Renata Glasc,Cassiopeia,Locke,Qiyana,Ezreal,Lucian,Nami,Karma,Jarvan IV,Orianna,Viktor,Wukong,Akali,Jax,Xin Zhao,Rumble,Galio,Ornn
+35,Round 4,0,3,TL,LOS,Cassiopeia,Lee Sin,Vi,Qiyana,Locke,Olaf,Viktor,Kalista,Renata Glasc,Yunara,Lulu,Pantheon,Wukong,Akali,Skarner,Vayne,Taliyah,Sejuani,Gnar,Tristana
+36,Round 4,0,1,HLE,G2,Renata Glasc,Jayce,Jarvan IV,Nocturne,Orianna,Vi,Lee Sin,Pantheon,Nautilus,Alistar,Syndra,Olaf,Camille,Viktor,Ambessa,Draven,Cassiopeia,Corki,K'Sante,Jhin
+36,Round 4,0,2,G2,HLE,Jayce,Renata Glasc,Nocturne,Vi,Naafiri,Orianna,Qiyana,Lucian,Milio,Xayah,Rakan,Jarvan IV,Akali,Viktor,Annie,Renekton,Ambessa,Camille,Galio,Swain
+37,Round 5,0,1,MKOI,KC,Renata Glasc,Qiyana,Nautilus,Vi,Nocturne,Jarvan IV,Cassiopeia,Ashe,Seraphine,Zeri,Yuumi,Syndra,Olaf,Rumble,Lee Sin,Jax,Wukong,Camille,Sejuani,Renekton
+37,Round 5,0,2,MKOI,KC,Renata Glasc,Qiyana,Nautilus,Vi,Jarvan IV,Nocturne,Lee Sin,Pantheon,Lulu,Ezreal,Karma,Sivir,Galio,Jayce,Ryze,Orianna,Rumble,Anivia,Ornn,Viktor
+38,Round 5,0,1,LYON,LOS,Renata Glasc,Qiyana,Jarvan IV,Nocturne,Trundle,Olaf,Syndra,Cassiopeia,Vi,Ezreal,Pantheon,Kai'Sa,Karma,Ambessa,Jayce,K'Sante,Nautilus,Alistar,Rumble,Aurora
+38,Round 5,0,2,LOS,LYON,Renata Glasc,Nocturne,Wukong,Seraphine,Jarvan IV,Jayce,Qiyana,Yunara,Lulu,Caitlyn,Karma,Orianna,Viktor,Xin Zhao,Taliyah,Renekton,Lee Sin,Ambessa,LeBlanc,Gnar
+38,Round 5,0,3,LYON,LOS,Trundle,Wukong,Viktor,Jarvan IV,Kha'Zix,Olaf,Nocturne,Kalista,Renata Glasc,Lucian,Milio,Ryze,Anivia,Vayne,Twisted Fate,Jayce,Cho'Gath,Taliyah,K'Sante,Renekton
+39,Round 5,0,1,HLE,BLG,Renata Glasc,Jayce,Qiyana,Vi,Syndra,Nocturne,Cassiopeia,Orianna,Nautilus,Jarvan IV,Alistar,Ezreal,Jhin,Wukong,Sivir,Ambessa,Lee Sin,Corki,Rumble,Gnar
+39,Round 5,0,2,HLE,BLG,Qiyana,Jayce,Akali,Vi,LeBlanc,Nocturne,Syndra,Yunara,Lulu,Caitlyn,Karma,Locke,Xin Zhao,Naafiri,Wukong,Camille,Pantheon,Skarner,K'Sante,Olaf
+40,Quarterfinals,0,1,TES,IG,Olaf,Nocturne,Jarvan IV,Renata Glasc,Galio,Rumble,Vi,Qiyana,Nautilus,Cassiopeia,Ezreal,Syndra,Leona,Jhin,Alistar,Renekton,Kai'Sa,Ambessa,Rell,Gnar
+40,Quarterfinals,0,2,TES,IG,Olaf,Nocturne,Jarvan IV,Pantheon,Locke,Lee Sin,Orianna,Lulu,Yunara,Kalista,Renata Glasc,Viktor,Rumble,Jayce,Maokai,Trundle,Wukong,Xin Zhao,Renekton,Vayne
+40,Quarterfinals,0,3,IG,TES,Pantheon,Olaf,Lee Sin,Nocturne,K'Sante,Jarvan IV,Jayce,Ashe,Seraphine,Zeri,Yuumi,Skarner,Trundle,Locke,Maokai,Akali,Rumble,Annie,Ornn,Yone
+40,Quarterfinals,0,4,TES,IG,Olaf,Nocturne,Caitlyn,Pantheon,Lee Sin,Jarvan IV,Lucian,Jhin,Naafiri,Milio,Maokai,Alistar,Locke,Camille,Akali,Gwen,K'Sante,Aatrox,Aurora,Taliyah
+41,Quarterfinals,0,1,LYON,GEN,Akali,Nocturne,Syndra,Renata Glasc,Vi,Cassiopeia,Ezreal,Qiyana,Jhin,Lee Sin,Nautilus,Leona,Rumble,Jayce,K'Sante,Locke,Olaf,Jax,Orianna,Galio
+41,Quarterfinals,0,2,LYON,GEN,Akali,Nocturne,Syndra,Renata Glasc,Vi,Lucian,Cassiopeia,Jarvan IV,Ashe,Wukong,Jayce,Seraphine,Lulu,K'Sante,Zeri,Rumble,Sion,Mel,Pyke,Viktor
+41,Quarterfinals,0,3,GEN,LYON,Renata Glasc,Vi,Nocturne,Syndra,Caitlyn,Lulu,Pantheon,Alistar,Trundle,Xayah,Rakan,Corki,Ambessa,Akali,Gnar,Ahri,Anivia,Aurora,Taliyah,Gangplank
+42,Quarterfinals,0,1,DK,BLG,Renata Glasc,Vi,Nocturne,Olaf,Jarvan IV,Lee Sin,Qiyana,Nautilus,Naafiri,Rell,Rumble,Ambessa,Kai'Sa,Orianna,Syndra,Ezreal,Cassiopeia,Corki,Akali,Galio
+42,Quarterfinals,0,2,DK,BLG,Renata Glasc,Vi,Nocturne,Olaf,Jayce,Lucian,Jarvan IV,Lee Sin,Ezreal,Yunara,Lulu,Gnar,Vayne,Locke,Syndra,Alistar,Orianna,Ryze,Kennen,Leona
+42,Quarterfinals,0,3,DK,BLG,Nocturne,Vi,Renata Glasc,Caitlyn,Locke,Syndra,Olaf,Lucian,Milio,Pantheon,Viktor,Jax,Seraphine,Skarner,Rakan,Yone,Trundle,Aphelios,Thresh,Ahri
+43,Quarterfinals,0,1,KC,T1,Nocturne,Cassiopeia,Renata Glasc,Vi,Galio,Qiyana,Rumble,Lulu,Jarvan IV,Ezreal,Leona,Yunara,Wukong,Locke,Pantheon,Orianna,Ornn,Syndra,Lee Sin,Viktor
+43,Quarterfinals,0,2,T1,KC,Locke,Vi,Akali,Qiyana,Renata Glasc,Nocturne,Cassiopeia,Orianna,Pantheon,Olaf,Nautilus,Ambessa,Xin Zhao,Alistar,Wukong,Xayah,Rell,Kai'Sa,Trundle,Tristana
+43,Quarterfinals,0,3,T1,KC,Renata Glasc,Vi,Locke,Qiyana,Wukong,Nocturne,Jayce,Ashe,Seraphine,Zeri,Yuumi,Xin Zhao,Sylas,Camille,Galio,Akali,Anivia,Sejuani,Taliyah,K'Sante
+43,Quarterfinals,0,4,T1,KC,Renata Glasc,Vi,Akali,Qiyana,Maokai,Caitlyn,Nocturne,Xayah,Rakan,Neeko,Miss Fortune,Wukong,Ryze,Jax,Sylas,Galio,Ahri,Annie,Camille,Renekton
+44,Semifinals,0,1,IG,GEN,Locke,Lulu,Ezreal,Nocturne,Renata Glasc,K'Sante,Vi,Olaf,Qiyana,Kled,Syndra,Cassiopeia,Kai'Sa,Nautilus,Zeri,Seraphine,Jhin,Xayah,Rakan,Leona
+44,Semifinals,0,2,IG,GEN,Pantheon,Lulu,Galio,Orianna,Renata Glasc,Zeri,Nocturne,Seraphine,Ashe,Lucian,Milio,Lee Sin,Lissandra,Locke,Annie,Akali,Ahri,Sylas,Rumble,Gwen
+44,Semifinals,0,3,GEN,IG,Renata Glasc,Jayce,Orianna,Pantheon,Lulu,Jarvan IV,Nautilus,Alistar,Naafiri,Wukong,Taliyah,Locke,Kai'Sa,Sivir,Corki,Renekton,Ezreal,Camille,Yunara,Gnar
+45,Semifinals,0,1,T1,BLG,Renata Glasc,Lulu,Ezreal,Cassiopeia,Jax,Olaf,Nocturne,Nautilus,Orianna,Locke,Rumble,K'Sante,Alistar,Lee Sin,Seraphine,Jarvan IV,Naafiri,Xayah,Rakan,Corki
+45,Semifinals,0,2,T1,BLG,Renata Glasc,Lulu,Ezreal,Cassiopeia,Jax,Vi,Olaf,Qiyana,Camille,Lee Sin,Jhin,Kai'Sa,Taliyah,Galio,Annie,Shen,Alistar,Poppy,Syndra,LeBlanc
+45,Semifinals,0,3,BLG,T1,Renata Glasc,Cassiopeia,Lulu,Vi,Jayce,Seraphine,Ezreal,Karma,Jarvan IV,Pantheon,Gnar,Ambessa,Leona,Caitlyn,Bard,Viktor,Sivir,Nami,Taliyah,Ahri
+45,Semifinals,0,4,BLG,T1,Renata Glasc,Cassiopeia,Lulu,Vi,Anivia,Jayce,Viktor,Lucian,Milio,Ashe,Seraphine,Akali,Kindred,Trundle,Xin Zhao,Gragas,Wukong,Skarner,Renekton,Vayne
+46,Finals,0,1,GEN,BLG,Nocturne,Qiyana,Orianna,Cassiopeia,Vi,Lulu,Lee Sin,Renata Glasc,Kalista,Syndra,Olaf,Locke,Ezreal,Jax,Seraphine,Camille,K'Sante,Corki,Nami,Jarvan IV
+46,Finals,0,2,BLG,GEN,Jayce,Nocturne,Vi,Qiyana,Galio,Nautilus,Cassiopeia,Ezreal,Karma,Camille,Naafiri,Cho'Gath,Lulu,Renekton,Akali,Viktor,Orianna,Gnar,Ziggs,Vayne
+46,Finals,0,3,GEN,BLG,Nautilus,Qiyana,Renekton,Jayce,Seraphine,Lulu,Ambessa,Jax,Vi,Wukong,Annie,Viktor,Xayah,Kai'Sa,Poppy,Sivir,Alistar,Rakan,Jhin,Taliyah
+46,Finals,0,4,GEN,BLG,Nautilus,Qiyana,Skarner,Jayce,Kindred,Seraphine,Lulu,Nocturne,Yunara,Xayah,Pantheon,Neeko,Sylas,Renekton,Rumble,Galio,Gwen,Akali,Aurora,Twisted Fate

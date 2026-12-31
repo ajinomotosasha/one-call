@@ -9,3 +9,4 @@ draft-out/
 *.zst
 *.parquet
 *.duckdb
+__pycache__/

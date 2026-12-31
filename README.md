@@ -29,6 +29,8 @@ The Worlds test updated its patch list during the event; the
 app ships a fixed list from the last 60 regular-season games.
 Worlds drafts: Leaguepedia.
 
+Check the Worlds test yourself: see worlds-test/
+
 ## Run it
 
 No build step and no dependencies.

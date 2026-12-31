@@ -108,6 +108,15 @@ export function plan(st, team) {
   };
 }
 
+
+export function patchWhy(st, champ) {
+  const p = st.patch; if (!p) return null;
+  if (p.buffed?.includes(champ)) return { pts: 1, text: `Buffed in ${p.name} (your input)` };
+  if (p.nerfed?.includes(champ)) return { pts: -1, text: `Nerfed in ${p.name} (your input)` };
+  if (p.adjusted?.includes(champ)) return { pts: 0, text: `Adjusted in ${p.name}` };
+  return null;
+}
+
 export function scorePick(st, team, champ) {
   const c = CHAMPS[champ], enemy = other(team), mine = st.picks[team], theirs = st.picks[enemy];
   const role = roleFor(st, team, champ);
@@ -150,6 +159,7 @@ export function scorePick(st, team, champ) {
   if (dive >= 2 && has(champ, 'still')) add(-1.4, `Immobile into ${dive} divers`);
   if (tanks.length && has(champ, 'antitank')) add(Math.min(2.4, 1.2 * tanks.length), `Shreds ${tanks.map(t => t.champ).join(' and ')}`);
 
+  const pw = patchWhy(st, champ); if (pw) why.push(pw);
   return finish(champ, role, why);
 }
 
@@ -167,6 +177,7 @@ export function scoreBan(st, team, champ) {
   const missing = plan(st, enemy);
   if (missing.count >= 3 && !missing.engage.length && has(champ, 'engage')) add(1, 'They still need engage');
   if (missing.count >= 3 && !missing.late.length && c.peak === 3) add(1, 'They still need late game');
+  const pw = patchWhy(st, champ); if (pw) why.push(pw);
   return finish(champ, role, why);
 }
 
@@ -223,7 +234,7 @@ const patchRank = champ => {
   return i === -1 ? -CHAMPS[champ].prio : PATCH_BAN_LIST.length - i;
 };
 
-export function repeatBans(games, g, team, locked = {}, size = 5) {
+export function repeatBans(games, g, team, locked = {}, size = 5, patchList = PATCH_BAN_LIST) {
   const before = games.slice(0, g).filter(x => x.actions.length === ORDER.length);
   const used = {};
   before.forEach(game => game.actions.slice(0, 6).forEach(a => {
@@ -232,9 +243,10 @@ export function repeatBans(games, g, team, locked = {}, size = 5) {
   const gone = new Set(Object.keys(locked));
   // Only series memory and the patch list may be suggested. When both run
   // out, show fewer than five names instead of inventing filler.
-  const names = Object.keys(CHAMPS).filter(n => !gone.has(n) && (used[n] || PATCH_BAN_LIST.includes(n)));
+  const names = Object.keys(CHAMPS).filter(n => !gone.has(n) && (used[n] || patchList.includes(n)));
+  const rankOf = c => { const i = patchList.indexOf(c); return i === -1 ? -CHAMPS[c].prio : patchList.length - i; };
   const ranked = names.sort((a, b) =>
-    (used[b] || 0) - (used[a] || 0) || patchRank(b) - patchRank(a) || a.localeCompare(b));
+    (used[b] || 0) - (used[a] || 0) || rankOf(b) - rankOf(a) || a.localeCompare(b));
   return {
     games: before.length,
     rows: ranked.slice(0, size).map(champ => ({

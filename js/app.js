@@ -2,7 +2,7 @@ import { CHAMPS, POOLS, ROLES, TEAMS } from './data.js';
 import { ORDER, REPEAT_BAN_EVIDENCE, decide, exposed, habits, loadSeries, other, plan, poolLeft, rank, readState, realActions, repeatBans, unavailableReason } from './engine.js';
 import { SERIES } from './data.js';
 
-const $ = id => document.getElementById(id), KEY = 'one-call-v3';
+const $ = id => document.getElementById(id), KEY = 'one-call-v4';
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const raw = t => S.names?.[t] || TEAMS[t].name;
@@ -36,8 +36,9 @@ const seg = (id, items, now, pick) => {
   $(id).onclick = e => { const b = e.target.closest('button'); if (b) { pick(b.dataset.v); draw(); $(id).querySelector(`[data-v="${b.dataset.v}"]`)?.focus(); } };
 };
 
+const patchLabel = c => { const p=S.patch; if(!p) return ''; if(p.buffed?.includes(c)) return ' (buffed)'; if(p.nerfed?.includes(c)) return ' (nerfed)'; if(p.adjusted?.includes(c)) return ' (adjusted)'; return ''; };
 function draw() {
-  const st = readState(S), call = decide(st), you = S.you, them = other(you), step = st.step;
+  const st = readState(S); st.patch = S.patch; const call = decide(st), you = S.you, them = other(you), step = st.step;
   seg('games', S.games.map((_, i) => [String(i), `G${i + 1}`]), S.g, v => { S.g = +v; });
   seg('you', ['C9','KC'].map(k => [k, `Coach ${tname(k)}`]), you, v => { S.you = v; });
   const fp = $('firstpick'); if (fp) { fp.innerHTML = ['C9','KC'].map(k => `<option value="${k}">${tname(k)} first pick</option>`).join(''); fp.value = S.games[S.g].first; fp.disabled = !!S.games[S.g].actions.length; }
@@ -100,15 +101,15 @@ function draw() {
     return `<button data-c="${c.name}" ${blocked ? 'disabled' : ''}>${c.name}<span>${why}</span></button>`; }).join('') || '<p>No champion matches.</p>';
 
   // Repeat bans: the headline feature. Series memory first, patch list after.
-  const rb = repeatBans(S.games, S.g, them, st.locked);
+  const rb = repeatBans(S.games, S.g, them, st.locked, 5, S.patch?.bans?.length ? S.patch.bans : undefined);
   const ev = S.g === 1 ? REPEAT_BAN_EVIDENCE.g2 : REPEAT_BAN_EVIDENCE.g35;
   $('hh').textContent = rb.games
     ? `Bans ${raw(them)} are likely to repeat`
     : `Bans ${raw(them)} are likely to use in Game 1`;
   $('hs').textContent = rb.games
     ? 'Their early bans from this series come first, then the patch list. Worlds 2026 test, Games 2-5: 63% of early bans found in five guesses, against 52% for the patch list alone (288 bans).'
-    : 'No earlier game in this series yet, so this is the patch list only (LEC and LCS, up to 12 October 2026).';
-  $('habits').innerHTML = rb.rows.map(x => `<div class="row"><b>${x.champ}</b><div class="track hot"><i style="width:${rb.games ? 100 * x.used / rb.games : 0}%"></i></div><span>${x.why}</span></div>`).join('');
+    : `No earlier game in this series yet, so this is the patch list only (${S.patch?.bans?.length ? `Your list, ${S.patch.name}` : 'LEC and LCS, up to 12 October 2026'}).`;
+  $('habits').innerHTML = rb.rows.map(x => `<div class="row"><b>${x.champ}${patchLabel(x.champ)}</b><div class="track hot"><i style="width:${rb.games ? 100 * x.used / rb.games : 0}%"></i></div><span>${x.why}</span></div>`).join('');
 
   // Fearless pool
   const left = poolLeft(st.locked), gone = Object.keys(st.locked).length;
@@ -150,3 +151,15 @@ $('firstpick')?.addEventListener('change', e => {
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ S }));
 hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
+
+const parseNames = v => v.split(',').map(x=>x.trim()).filter(Boolean);
+$('patch-apply')?.addEventListener('click', () => {
+  const fields = { buffed: $('patch-buffed').value, nerfed: $('patch-nerfed').value, adjusted: $('patch-adjusted').value, bans: $('patch-bans').value };
+  const out = {}, bad = [];
+  for (const [k,v] of Object.entries(fields)) { const names = parseNames(v); bad.push(...names.filter(n=>!byLower[n.toLowerCase()])); out[k] = names.map(n=>byLower[n.toLowerCase()]).filter(Boolean); }
+  out.bans = out.bans.slice(0,10);
+  $('patch-err').textContent = bad.length ? `Not in the champion list: ${bad.join(', ')}` : '';
+  S.patch = { name: $('patch-name').value.trim() || 'new patch', ...out };
+  draw();
+});
+$('patch-clear')?.addEventListener('click', () => { delete S.patch; $('patch-err').textContent=''; draw(); });

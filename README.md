@@ -70,3 +70,5 @@ Picks and bans come from the public record at gol.gg. GRID hackathon data must n
 The first prototype was written with Claude. Development continued with the Muse AI agent: the repeat-ban feature, flex-role fix, full 173-champion list and tests were built by the agent, and the project was opened and inspected in WebStorm 2026.3.2 (headless inspection, clean).
 
 Fan-made. Not affiliated with or endorsed by Riot Games, Cloud9, Karmine Corp, GRID or JetBrains.
+
+Buff and nerf input comes from the coach. Its effect has not been tested.

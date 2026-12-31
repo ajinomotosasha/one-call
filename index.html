@@ -94,6 +94,14 @@ details p{max-width:70ch;margin-bottom:12px}
 <section class="lower" aria-labelledby="oh"><h2 id="oh">Player comfort picks</h2>
   <p class="note">Separate champions with commas. The starting names were mentioned on the broadcast; they are not statistics.</p>
   <div class="pools" id="pools"></div><p class="note" id="perr" role="status"></p></section>
+<details><summary>Patch update</summary><div class="tools">
+<input id="patch-name" placeholder="Patch name, e.g. 27.1" aria-label="Patch name">
+<input id="patch-buffed" placeholder="Buffed, comma separated" aria-label="Buffed">
+<input id="patch-nerfed" placeholder="Nerfed, comma separated" aria-label="Nerfed">
+<input id="patch-adjusted" placeholder="Adjusted, comma separated" aria-label="Adjusted">
+<input id="patch-bans" placeholder="Patch ban list, up to 10, most banned first" aria-label="Patch ban list">
+<button id="patch-apply">Apply patch input</button><button id="patch-clear">Clear patch input</button>
+<p id="patch-err" role="alert"></p></div></details>
 <details><summary>How the call is made, and what it cannot do yet</summary>
   <p>Every legal champion is scored on patch priority, player comfort, matchups against picks already shown, answers it leaves open, and holes in the team plan: one core, late-game insurance, engage, frontline and mixed damage. The highest score becomes the call. Bans add one more rule: remove the champion that answers a pick you already made.</p>
   <p>Scores are not win rates. Champion ratings are hand-written starter values for patch 26.20, and matchup notes come from the Caedrel co-stream of this series, Master+ win rates for Locke, and general knowledge. They need checking against official match data before a coach relies on them.</p>

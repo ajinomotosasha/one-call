@@ -1,5 +1,5 @@
 // Draft engine: pure functions, no DOM, so every rule can be tested.
-import { CHAMPS, COUNTERS, ROLES, SERIES } from './data.js';
+import { CHAMPS, COUNTERS, DEFAULT_PATCH, MID_TYPES, ROLES, SERIES } from './data.js';
 
 // F = team with first pick, S = the other team. Standard 20-step tournament draft.
 export const ORDER = ('F.b S.b F.b S.b F.b S.b F.p S.p S.p F.p F.p S.p ' +
@@ -264,3 +264,85 @@ export function poolLeft(locked) {
 }
 
 export const loadSeries = () => SERIES.games.map(game => ({ first: game.first, winner: game.winner, actions: realActions(game) }));
+
+// --- Game plan -------------------------------------------------------------
+// A plan never changes scores or the main call. It only lists, per role,
+// what the plan needs, whether the drafted champion fits, and up to three
+// champions that can still be picked, ordered by the existing pick score.
+
+// Which patch input applies: the coach's own if they entered (or cleared)
+// one, otherwise the shipped default for a new series. The demo was played
+// on patch 26.20, so the default never applies there.
+export function effectivePatch(patch, demo, fallback = DEFAULT_PATCH) {
+  if (patch !== undefined) return patch;
+  return demo ? null : fallback;
+}
+
+export const midTypesOf = champ =>
+  Object.entries(MID_TYPES).filter(([, t]) => t.champs.includes(champ)).map(([k]) => k);
+
+export const MID_TYPE_NOTES = {
+  sacrifice: 'Needs a second carry to finish the fight.',
+  long: 'Needs a frontline and peel.',
+  late: 'Needs a safe early game.',
+  poke: 'Needs protection from hard engage.',
+};
+
+const PLAN_MID_TYPES = {
+  dive: ['flex', 'burst', 'sacrifice'],
+  late: ['scaling', 'late', 'area', 'long', 'poke'],
+};
+
+// task: what the role must do. fits: does a champion meet the plan need?
+const PLAN_NEEDS = {
+  dive: {
+    top: { task: 'Dive with the team', fits: n => has(n, 'dive') },
+    jungle: { task: 'Dive and engage', fits: n => has(n, 'dive') && has(n, 'engage') },
+    mid: { task: 'In-and-out, burst, or sacrifice mid', fits: n => midTypesOf(n).some(t => PLAN_MID_TYPES.dive.includes(t)) },
+    bot: { task: 'Dive in with the team', fits: n => has(n, 'dive') },
+    support: { task: 'Engage and frontline', fits: n => has(n, 'engage') && has(n, 'front') },
+  },
+  late: {
+    top: { task: 'Tank', fits: n => has(n, 'tank') },
+    jungle: { task: 'Tank', fits: n => has(n, 'tank') },
+    mid: { task: 'Scaling, late, area, long-fight, or poke mid', fits: n => midTypesOf(n).some(t => PLAN_MID_TYPES.late.includes(t)) },
+    bot: { task: 'Late-game core', fits: n => has(n, 'core') && CHAMPS[n].peak === 3 },
+    support: { task: 'Peel for the core', fits: n => has(n, 'peel') },
+  },
+};
+
+export function gamePlan(st, team, planName, midType = 'any') {
+  const needs = PLAN_NEEDS[planName];
+  if (!needs) return [];
+  return ROLES.map(role => {
+    const need = needs[role];
+    const pickedName = st.picks[team].map(p => p.champ).find(n => st.roles[team][n] === role) || null;
+    const fits = n => role === 'mid' && midType !== 'any'
+      ? MID_TYPES[midType]?.champs.includes(n) ?? false
+      : need.fits(n);
+    const suggestions = Object.keys(CHAMPS)
+      .filter(n => CHAMPS[n].roles.includes(role) && !st.gone.has(n) && fits(n))
+      .map(n => scorePick(st, team, n))
+      .filter(Boolean)
+      .sort((a, b) => b.score - a.score || a.champ.localeCompare(b.champ))
+      .slice(0, 3)
+      .map(x => x.champ);
+    return {
+      role, task: need.task, suggestions,
+      picked: pickedName ? { champ: pickedName, fits: fits(pickedName) } : null,
+    };
+  });
+}
+
+// --- Map squares -----------------------------------------------------------
+// Columns A-H left to right, rows 1-8 bottom to top. A1 is always our base,
+// H8 the enemy base. flip() gives the same square seen from the other base.
+export function flip(square) {
+  const col = 'ABCDEFGH'.indexOf(square[0]);
+  return `${'ABCDEFGH'[7 - col]}${9 - Number(square[1])}`;
+}
+
+export const MAP_DEFAULTS = {
+  dive: { label: 'Target', main: ['C8', 'E5', 'H3'], wards: ['D7', 'E6', 'G4'], objectives: [['C6', 'Baron'], ['F3', 'Dragon']] },
+  late: { label: 'Danger', main: ['A6', 'D4', 'F1'], wards: ['B6', 'E4', 'F2'], objectives: [['C6', 'Baron'], ['F3', 'Dragon']] },
+};

@@ -264,3 +264,21 @@ export const SERIES = {
       picks: { C9: ["K'Sante:top", 'Ziggs:bot', 'Yone:mid', 'Shen:support', 'Lillia:jungle'], KC: ['Ambessa:top', "Kai'Sa:bot", 'Rell:support', 'Ahri:mid', 'Trundle:jungle'] } },
   ],
 };
+
+// Mid types for the Game plan. One champion may have at most two types.
+export const MID_TYPES = {
+  flex: { label: 'In and out', champs: ['Ahri', 'Akali', 'Aurora', 'Ekko', 'Fizz', 'Kassadin', 'Katarina', 'LeBlanc', 'Locke', 'Yone', 'Zed'] },
+  burst: { label: 'Burst', champs: ['Annie', 'Fizz', 'LeBlanc', 'Locke', 'Lux', 'Qiyana', 'Syndra', 'Talon', 'Veigar', 'Vex', 'Zed', 'Zoe'] },
+  sacrifice: { label: 'Sacrifice', champs: ['Diana', 'Galio', 'Lissandra', 'Malzahar', 'Naafiri', 'Qiyana', 'Renekton', 'Sylas'] },
+  scaling: { label: 'Scaling', champs: ['Azir', 'Cassiopeia', 'Corki', 'Hwei', 'Orianna', 'Ryze', 'Syndra', 'Viktor'] },
+  late: { label: 'Late game', champs: ['Aurelion Sol', "Cho'Gath", 'Kassadin', 'Tristana', 'Veigar', 'Vladimir', 'Yasuo', 'Yone'] },
+  area: { label: 'Area damage', champs: ['Anivia', 'Aurelion Sol', 'Galio', 'Hwei', 'Neeko', 'Orianna', 'Rumble', 'Seraphine', 'Swain', 'Taliyah', 'Viktor', 'Ziggs'] },
+  long: { label: 'Long fight', champs: ['Azir', 'Cassiopeia', 'Irelia', 'Ryze', 'Swain', 'Sylas', 'Vladimir', 'Yasuo'] },
+  poke: { label: 'Poke', champs: ['Jayce', 'Karma', 'Lux', 'Mel', "Vel'Koz", 'Xerath', 'Ziggs', 'Zoe'] },
+};
+
+// Patch input shipped with the app, e.g.
+// { name: '27.1', buffed: [], nerfed: [], adjusted: [], bans: [] }
+// Used for a new series only, never for the C9 vs KC demo (patch 26.20),
+// and only until the coach enters their own patch input.
+export const DEFAULT_PATCH = null;

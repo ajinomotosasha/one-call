@@ -1,8 +1,9 @@
-import { CHAMPS, POOLS, ROLES, TEAMS } from './data.js';
-import { ORDER, REPEAT_BAN_EVIDENCE, decide, exposed, habits, loadSeries, other, plan, poolLeft, rank, readState, realActions, repeatBans, unavailableReason } from './engine.js';
+import { CHAMPS, MID_TYPES, POOLS, ROLES, TEAMS } from './data.js';
+import { LEAGUE, TEAM_REFERENCE } from './map-reference.js';
+import { MAP_DEFAULTS, MID_TYPE_NOTES, ORDER, REPEAT_BAN_EVIDENCE, decide, effectivePatch, exposed, flip, gamePlan, habits, loadSeries, other, plan, poolLeft, rank, readState, realActions, repeatBans, unavailableReason } from './engine.js';
 import { SERIES } from './data.js';
 
-const $ = id => document.getElementById(id), KEY = 'one-call-v4';
+const $ = id => document.getElementById(id), KEY = 'one-call-v5';
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const raw = t => S.names?.[t] || TEAMS[t].name;
@@ -10,7 +11,7 @@ const tname = t => esc(raw(t));
 const fresh = () => {
   const games = loadSeries();
   games[3].actions = []; // opens before Game 4 bans: repeat-ban guesses hit 3 of 3
-  return { games, g: 3, you: 'KC', pools: structuredClone(POOLS), role: 'all', q: '', names: { C9: 'Cloud9', KC: 'Karmine Corp' }, demo: true };
+  return { games, g: 3, you: 'KC', pools: structuredClone(POOLS), role: 'all', q: '', names: { C9: 'Cloud9', KC: 'Karmine Corp' }, demo: true, plan: 'none', midType: 'any', side: 'blue' };
 };
 let S = fresh();
 const valid = x => x && Array.isArray(x.games) && x.games.length === 5 && x.pools && TEAMS[x.you]
@@ -19,7 +20,7 @@ const boot = data => {
   let saved = data && data.S;
   if (!saved) try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { /* storage may be blocked */ }
   if (valid(saved)) S = saved;
-  drawPools(); draw();
+  drawPools(); fillPatchInputs(); draw();
 };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* fine without it */ } };
 
@@ -36,9 +37,14 @@ const seg = (id, items, now, pick) => {
   $(id).onclick = e => { const b = e.target.closest('button'); if (b) { pick(b.dataset.v); draw(); $(id).querySelector(`[data-v="${b.dataset.v}"]`)?.focus(); } };
 };
 
-const patchLabel = c => { const p=S.patch; if(!p) return ''; if(p.buffed?.includes(c)) return ' (buffed)'; if(p.nerfed?.includes(c)) return ' (nerfed)'; if(p.adjusted?.includes(c)) return ' (adjusted)'; return ''; };
+const patch = () => effectivePatch(S.patch, S.demo);
+const patchLabel = c => { const p=patch(); if(!p) return ''; if(p.buffed?.includes(c)) return ' (buffed)'; if(p.nerfed?.includes(c)) return ' (nerfed)'; if(p.adjusted?.includes(c)) return ' (adjusted)'; return ''; };
+function fillPatchInputs() { const p = patch();
+  $('patch-name').value = p?.name || ''; $('patch-buffed').value = (p?.buffed || []).join(', ');
+  $('patch-nerfed').value = (p?.nerfed || []).join(', '); $('patch-adjusted').value = (p?.adjusted || []).join(', ');
+  $('patch-bans').value = (p?.bans || []).join(', '); }
 function draw() {
-  const st = readState(S); st.patch = S.patch; const call = decide(st), you = S.you, them = other(you), step = st.step;
+  const st = readState(S); st.patch = patch(); const call = decide(st), you = S.you, them = other(you), step = st.step;
   seg('games', S.games.map((_, i) => [String(i), `G${i + 1}`]), S.g, v => { S.g = +v; });
   seg('you', ['C9','KC'].map(k => [k, `Coach ${tname(k)}`]), you, v => { S.you = v; });
   const fp = $('firstpick'); if (fp) { fp.innerHTML = ['C9','KC'].map(k => `<option value="${k}">${tname(k)} first pick</option>`).join(''); fp.value = S.games[S.g].first; fp.disabled = !!S.games[S.g].actions.length; }
@@ -50,7 +56,7 @@ function draw() {
     $('turn').textContent = `${raw(t.team)}, ${t.type} ${n} of 5${mine ? '' : ': their most dangerous move'}`;
     $('big').textContent = `${mine ? cap(t.type) : 'Expect'} ${call.champ}`;
     $('firm').textContent = `${cap(call.role)}. ${call.firm}, ${call.gap.toFixed(1)} points ahead of ${call.next[0]?.champ ?? 'nothing else'}.`;
-    $('why').innerHTML = call.why.slice(0, 5).map(w => `<li class="${w.pts < 0 ? 'neg' : ''}"><b>${w.pts > 0 ? '+' : '−'}${Math.abs(w.pts).toFixed(1)}</b><span>${w.text}</span></li>`).join('');
+    $('why').innerHTML = call.why.slice(0, 5).map(w => `<li class="${w.pts < 0 ? 'neg' : ''}"><b>${w.pts === 0 ? '0' : `${w.pts > 0 ? '+' : '−'}${Math.abs(w.pts).toFixed(1)}`}</b><span>${esc(w.text)}</span></li>`).join('');
     $('acts').innerHTML = [call, ...call.next].map((c, i) => `<button class="${i ? '' : 'go'}" data-c="${c.champ}">${i ? c.champ : `Lock in ${c.champ}`}</button>`).join('');
   } else {
     $('turn').textContent = `Game ${S.g + 1} draft complete`;
@@ -101,20 +107,21 @@ function draw() {
     return `<button data-c="${c.name}" ${blocked ? 'disabled' : ''}>${c.name}<span>${why}</span></button>`; }).join('') || '<p>No champion matches.</p>';
 
   // Repeat bans: the headline feature. Series memory first, patch list after.
-  const rb = repeatBans(S.games, S.g, them, st.locked, 5, S.patch?.bans?.length ? S.patch.bans : undefined);
+  const rb = repeatBans(S.games, S.g, them, st.locked, 5, patch()?.bans?.length ? patch().bans : undefined);
   const ev = S.g === 1 ? REPEAT_BAN_EVIDENCE.g2 : REPEAT_BAN_EVIDENCE.g35;
   $('hh').textContent = rb.games
     ? `Bans ${raw(them)} are likely to repeat`
     : `Bans ${raw(them)} are likely to use in Game 1`;
   $('hs').textContent = rb.games
     ? 'Their early bans from this series come first, then the patch list. Worlds 2026 test, Games 2-5: 63% of early bans found in five guesses, against 52% for the patch list alone (288 bans).'
-    : `No earlier game in this series yet, so this is the patch list only (${S.patch?.bans?.length ? `Your list, ${S.patch.name}` : 'LEC and LCS, up to 12 October 2026'}).`;
+    : `No earlier game in this series yet, so this is the patch list only (${patch()?.bans?.length ? `Your list, ${patch().name}` : 'LEC and LCS, up to 12 October 2026'}).`;
   $('habits').innerHTML = rb.rows.map(x => `<div class="row"><b>${x.champ}${patchLabel(x.champ)}</b><div class="track hot"><i style="width:${rb.games ? 100 * x.used / rb.games : 0}%"></i></div><span>${x.why}</span></div>`).join('');
 
   // Fearless pool
   const left = poolLeft(st.locked), gone = Object.keys(st.locked).length;
   $('fh').textContent = gone ? `Fearless has locked ${gone} champions` : 'The full pool is open';
   $('left').innerHTML = left.map(x => `<div class="row"><b>${cap(x.role)}</b><div class="track"><i style="width:${100 * x.left / x.total}%"></i></div><span>${x.left} of ${x.total} left</span></div>`).join('');
+  drawGamePlan(st, you, them);
   save();
 }
 
@@ -141,16 +148,13 @@ $('clear').addEventListener('click', () => { S.games[S.g].actions = []; draw(); 
 $('newseries')?.addEventListener('click', () => {
   const a = $('team-a').value.trim() || 'Team A', b = $('team-b').value.trim() || 'Team B';
   S = { games: Array.from({ length: 5 }, () => ({ first: 'C9', winner: null, actions: [] })),
-    g: 0, you: 'C9', pools: { C9: {}, KC: {} }, role: 'all', q: '', names: { C9: a, KC: b }, demo: false };
-  drawPools(); draw();
+    g: 0, you: 'C9', pools: { C9: {}, KC: {} }, role: 'all', q: '', names: { C9: a, KC: b }, demo: false, plan: 'none', midType: 'any', side: 'blue' };
+  drawPools(); fillPatchInputs(); draw();
 });
-$('demo')?.addEventListener('click', () => { S = fresh(); drawPools(); draw(); });
+$('demo')?.addEventListener('click', () => { S = fresh(); drawPools(); fillPatchInputs(); draw(); });
 $('firstpick')?.addEventListener('change', e => {
   if (!S.games[S.g].actions.length) { S.games[S.g].first = e.target.value; draw(); }
 });
-const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ S }));
-hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
 
 const parseNames = v => v.split(',').map(x=>x.trim()).filter(Boolean);
 $('patch-apply')?.addEventListener('click', () => {
@@ -162,4 +166,119 @@ $('patch-apply')?.addEventListener('click', () => {
   S.patch = { name: $('patch-name').value.trim() || 'new patch', ...out };
   draw();
 });
-$('patch-clear')?.addEventListener('click', () => { delete S.patch; $('patch-err').textContent=''; draw(); });
+$('patch-clear')?.addEventListener('click', () => { S.patch = null; $('patch-err').textContent=''; fillPatchInputs(); draw(); });
+
+// --- Game plan, map, team reference ---------------------------------------
+const DEMO_REF = { C9: 'Cloud9 Kia', KC: 'Karmine Corp' };
+const refTeam = (saved, teamKey) => saved !== undefined ? saved : (S.demo ? DEMO_REF[teamKey] : '');
+const disp = sq => S.side === 'red' ? flip(sq) : sq;
+const mapSquares = () => {
+  const d = MAP_DEFAULTS[S.plan];
+  if (!d) return { label: '', main: [], wards: [], objectives: MAP_DEFAULTS.dive.objectives };
+  const o = S.map?.[S.plan];
+  return o ? { label: d.label, ...o } : d;
+};
+let squaresShownFor = null;
+function fillSquareInputs() {
+  const m = mapSquares();
+  $('gp-main').value = m.main.map(disp).join(', ');
+  $('gp-wards').value = m.wards.map(disp).join(', ');
+  $('gp-obj').value = m.objectives.map(([sq]) => disp(sq)).join(', ');
+  squaresShownFor = `${S.plan}/${S.side}`;
+}
+const center = sq => ['ABCDEFGH'.indexOf(sq[0]) * 40 + 20, (8 - Number(sq[1])) * 40 + 20];
+function mapSvg(m) {
+  const grid = Array.from({ length: 9 }, (_, i) =>
+    `<path d="M${i * 40} 0V320M0 ${i * 40}H320" stroke="var(--line)"/>`).join('');
+  const labels = 'ABCDEFGH'.split('').map((c, i) =>
+    `<text x="${i * 40 + 4}" y="316">${disp(c + '1')[0]}</text>`).join('') +
+    Array.from({ length: 8 }, (_, i) =>
+    `<text x="4" y="${i * 40 + 14}">${disp('A' + (8 - i))[1]}</text>`).join('');
+  const marker = (sq, fill, r, text) => { const [x, y] = center(sq);
+    return `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" opacity="0.85"/>` +
+      (text ? `<text x="${x}" y="${y + 4}" text-anchor="middle" style="fill:#fff">${text}</text>` : ''); };
+  return `<svg viewBox="0 0 320 320" role="img" aria-label="Map squares, A1 our base, H8 enemy base">
+    <rect width="320" height="320" fill="var(--panel)"/>${grid}
+    <polygon points="20,40 40,20 300,280 280,300" fill="var(--sky)" opacity="0.45"/>
+    <path d="M21 300 L21 22 L299 22" fill="none" stroke="var(--soft)" stroke-width="5" opacity="0.6"/>
+    <path d="M21 300 L299 300 L299 22" fill="none" stroke="var(--soft)" stroke-width="5" opacity="0.6"/>
+    <path d="M21 300 L299 22" fill="none" stroke="var(--soft)" stroke-width="5" opacity="0.6"/>
+    ${labels}
+    ${m.objectives.map(([sq, name]) => { const [x, y] = center(sq);
+      return `<rect x="${x - 13}" y="${y - 13}" width="26" height="26" fill="none" stroke="var(--ink)" stroke-width="2"/>` +
+        `<text x="${x}" y="${y - 17}" text-anchor="middle">${name} ${disp(sq)}</text>`; }).join('')}
+    ${m.wards.map(sq => marker(sq, 'var(--sky)', 7, '')).join('')}
+    ${m.main.map(sq => marker(sq, 'var(--red)', 14, disp(sq))).join('')}
+    <text x="24" y="296">Our base ${disp('A1')}</text>
+    <text x="296" y="36" text-anchor="end">Enemy base ${disp('H8')}</text>
+  </svg>`;
+}
+function drawGamePlan(st, you, them) {
+  S.plan ??= 'none'; S.midType ??= 'any'; S.side ??= 'blue';
+  $('gp-plan').value = S.plan; $('gp-side').value = S.side;
+  for (const [id, saved, key] of [['gp-us', S.refUs, you], ['gp-them', S.refThem, them]]) {
+    const sel = $(id);
+    if (!sel.options.length) sel.innerHTML = '<option value="">No team</option>' +
+      Object.keys(TEAM_REFERENCE).map(n => `<option>${esc(n)}</option>`).join('');
+    sel.value = refTeam(saved, key) || '';
+  }
+  const rows = gamePlan(st, you, S.plan, S.midType);
+  $('gp-rows').innerHTML = rows.length ? rows.map(r => `<tr>
+    <td>${cap(r.role)}${r.role === 'mid' ? `<br><label>Mid type <select id="gp-mid" aria-label="Mid type">
+      <option value="any">Any that fits the plan</option>
+      ${Object.entries(MID_TYPES).map(([k, t]) => `<option value="${k}"${S.midType === k ? ' selected' : ''}>${t.label}</option>`).join('')}
+      </select></label>` : ''}</td>
+    <td>${r.task}</td>
+    <td>${r.picked ? `${r.picked.champ} <span class="${r.picked.fits ? 'fits' : 'nofit'}">${r.picked.fits ? 'fits' : 'does not fit'}</span>` : '—'}</td>
+    <td>${r.suggestions.join(', ') || '—'}</td></tr>`).join('')
+    : '<tr><td colspan="4">No plan chosen. Pick Dive or Late game to see what each role needs.</td></tr>';
+  $('gp-note').textContent = MID_TYPE_NOTES[S.midType] || '';
+
+  const m = mapSquares();
+  $('gp-map').innerHTML = mapSvg(m);
+  $('gp-legend').innerHTML = [
+    ...(m.main.length ? [`<span>${m.label}: ${m.main.map(disp).join(', ')}</span>`] : []),
+    ...(m.wards.length ? [`<span>Ward: ${m.wards.map(disp).join(', ')}</span>`] : []),
+    ...m.objectives.map(([sq, name]) => `<span>${name}: ${disp(sq)}</span>`),
+  ].join('');
+  const editing = ['gp-main', 'gp-wards', 'gp-obj'].includes(document.activeElement?.id);
+  if (!editing && squaresShownFor !== `${S.plan}/${S.side}`) fillSquareInputs();
+  for (const id of ['gp-main', 'gp-wards', 'gp-obj', 'gp-apply', 'gp-reset'])
+    $(id).disabled = !MAP_DEFAULTS[S.plan];
+
+  const us = TEAM_REFERENCE[refTeam(S.refUs, you)], opp = TEAM_REFERENCE[refTeam(S.refThem, them)];
+  const line = (title, top, total, games, flipIt, noun) => top?.length
+    ? `<p class="note">${title}: ${top.slice(0, 3).map(([sq, n]) =>
+        `${disp(flipIt ? flip(sq) : sq)}: ${n} of ${total} ${noun}, ${games} games`).join('; ')}</p>` : '';
+  $('gp-ref').innerHTML =
+    line('Opponent often caught at', opp?.caughtTop, opp?.caught, opp?.games, true, 'catches') +
+    line('Opponent often makes catches at', opp?.madeTop, opp?.made, opp?.games, true, 'catches made') +
+    line('We are often caught at', us?.caughtTop, us?.caught, us?.games, false, 'catches') +
+    line('League catches made at', LEAGUE.madeTop, LEAGUE.made, LEAGUE.games, false, 'catches made');
+}
+$('gp-plan')?.addEventListener('change', e => { S.plan = e.target.value; squaresShownFor = null; draw(); });
+$('gp-side')?.addEventListener('change', e => { S.side = e.target.value; squaresShownFor = null; draw(); });
+$('gp-us')?.addEventListener('change', e => { S.refUs = e.target.value; draw(); });
+$('gp-them')?.addEventListener('change', e => { S.refThem = e.target.value; draw(); });
+$('gp-rows')?.addEventListener('change', e => { if (e.target.id === 'gp-mid') { S.midType = e.target.value; draw(); } });
+$('gp-apply')?.addEventListener('click', () => {
+  const parse = v => v.split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
+  const main = parse($('gp-main').value), wards = parse($('gp-wards').value), obj = parse($('gp-obj').value);
+  const bad = [...main, ...wards, ...obj].filter(sq => !/^[A-H][1-8]$/.test(sq));
+  if (bad.length || obj.length !== 2) {
+    $('gp-err').textContent = bad.length ? `Not a map square: ${bad.join(', ')}` : 'Give exactly two objective squares: Baron, then Dragon.';
+    return;
+  }
+  const canon = sq => S.side === 'red' ? flip(sq) : sq;
+  S.map = { ...S.map, [S.plan]: { main: main.map(canon), wards: wards.map(canon),
+    objectives: [[canon(obj[0]), 'Baron'], [canon(obj[1]), 'Dragon']] } };
+  $('gp-err').textContent = ''; squaresShownFor = null; draw();
+});
+$('gp-reset')?.addEventListener('click', () => {
+  if (S.map) delete S.map[S.plan];
+  $('gp-err').textContent = ''; squaresShownFor = null; draw();
+});
+
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ S }));
+hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});

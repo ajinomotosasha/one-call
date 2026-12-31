@@ -6,7 +6,8 @@ Usage:  pip install zstandard
 
 A catch: a kill before minute 25 with at least two opponents and no teammate within
 2000 units of the victim. Squares are 8 x 8 and A1 is always the corner of the team's
-own base, so red-side games are turned by 180 degrees.
+own base. Red-side games are mirrored along the river, so top stays top, bot stays bot,
+and Baron (C6) and Dragon (F3) keep their squares.
 """
 import json, os, pathlib
 from collections import Counter, defaultdict
@@ -28,7 +29,7 @@ def games_2026():
 def square(pos, own_side):
     x, y = pos["x"], pos["y"]
     if own_side == "red":
-        x, y = SIZE - x, SIZE - y
+        x, y = SIZE - y, SIZE - x
     col, row = (min(7, max(0, int(v * 8 // SIZE))) for v in (x, y))
     return "ABCDEFGH"[col] + str(row + 1)
 
@@ -78,7 +79,8 @@ def main():
                           "caught": sum(caught[i].values()), "caughtTop": top(caught[i])}
     teams = {names[i]: entry(i, n) for i, n in sorted(played.items(), key=lambda x: (-x[1], names[x[0]])) if n >= MIN_GAMES}
     text = ("// Written by tools/catches.py. Counts only, no raw GRID data.\n"
-            "// A1 is the corner of the team's own base, H8 the enemy base. LEC and LCS 2026, before minute 25.\n"
+            "// A1 is the corner of the team's own base, H8 the enemy base. Lanes keep their side for both teams.\n"
+            "// LEC and LCS 2026, before minute 25.\n"
             f"export const LEAGUE = {json.dumps(entry('all', len(games)), ensure_ascii=False)};\n\nexport const TEAM_REFERENCE = {{\n"
             + "".join(f"  {json.dumps(k, ensure_ascii=False)}: {json.dumps(v)},\n" for k, v in teams.items()) + "};\n")
     TARGET.write_text(text, encoding="utf-8")

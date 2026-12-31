@@ -4,7 +4,8 @@ import { SERIES } from './data.js';
 
 const $ = id => document.getElementById(id), KEY = 'one-call-v2';
 const cap = s => s[0].toUpperCase() + s.slice(1);
-const tname = t => S.names?.[t] || TEAMS[t].name;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tname = t => esc(S.names?.[t] || TEAMS[t].name);
 const fresh = () => {
   const games = loadSeries();
   games[3].actions = []; // opens before Game 4 bans: repeat-ban guesses hit 3 of 3
@@ -62,12 +63,13 @@ function draw() {
     const turn = st.turn?.team === t, nb = st.bans[t].length, np = st.picks[t].length;
     const bans = Array.from({ length: 5 }, (_, i) => `<span class="${turn && st.turn.type === 'ban' && i === nb ? 'now' : ''}">${st.bans[t][i]?.champ ?? ''}</span>`).join('');
     const picks = Array.from({ length: 5 }, (_, i) => { const p = st.picks[t][i];
-      return `<div class="slot ${turn && st.turn.type === 'pick' && i === np ? 'now' : ''}">${p ? `<b>${p.champ}</b><small>${TEAMS[t].players[st.roles[t][p.champ]]}, ${st.roles[t][p.champ]}</small>` : `<small>Pick ${i + 1}</small>`}</div>`; }).join('');
+      return `<div class="slot ${turn && st.turn.type === 'pick' && i === np ? 'now' : ''}">${p ? `<b>${p.champ}</b><small>${S.demo ? TEAMS[t].players[st.roles[t][p.champ]] + ', ' : ''}${st.roles[t][p.champ]}</small>` : `<small>Pick ${i + 1}</small>`}</div>`; }).join('');
     return `<div class="team ${t === you ? 'us' : ''}"><h3>${tname(t)}</h3><div class="bans">${bans}</div>${picks}</div>`;
   }).join('');
   const script = onScript(), r = real()[step];
-  $('back').disabled = !step; $('clear').disabled = !step; $('next').disabled = !script || !r;
-  if (!script) $('stage').textContent = 'You have left the real draft. Go back, or clear the game and replay it.';
+  $('back').disabled = !step; $('clear').disabled = !step; $('next').disabled = !S.demo || !script || !r; $('next').style.display = S.demo ? '' : 'none';
+  if (!S.demo) $('stage').textContent = '';
+  else if (!script) $('stage').textContent = 'You have left the real draft. Go back, or clear the game and replay it.';
   else if (r) { const pos = rank(st).findIndex(x => x.champ === r.champ) + 1;
     $('stage').textContent = `On stage, ${tname(r.team)} ${r.type === 'ban' ? 'banned' : 'picked'} ${r.champ} here. This board ranks it ${pos ? `number ${pos}` : 'as wasted'}.`; }
   else $('stage').textContent = `On stage, ${tname(SERIES.games[S.g].winner)} won this game.`;
@@ -93,7 +95,8 @@ function draw() {
     .sort((a, b) => (scored.get(b.name)?.score ?? -99) - (scored.get(a.name)?.score ?? -99) || a.name.localeCompare(b.name));
   $('grid').innerHTML = list.map(c => { const x = scored.get(c.name);
     const why = x ? x.score.toFixed(1) : unavailableReason(st, st.turn?.team ?? you, c.name);
-    return `<button data-c="${c.name}" ${x ? '' : 'disabled'}>${c.name}<span>${why}</span></button>`; }).join('') || '<p>No champion matches.</p>';
+    const blocked = st.done || st.gone.has(c.name);
+    return `<button data-c="${c.name}" ${blocked ? 'disabled' : ''}>${c.name}<span>${why}</span></button>`; }).join('') || '<p>No champion matches.</p>';
 
   // Repeat bans: the headline feature. Series memory first, patch list after.
   const rb = repeatBans(S.games, S.g, them, st.locked);
@@ -103,7 +106,7 @@ function draw() {
     : `Bans ${them} are likely to use in Game 1`;
   $('hs').textContent = rb.games
     ? 'Their early bans from this series come first, then the patch list. Worlds 2026 test, Games 2-5: 63% of early bans found in five guesses, against 52% for the patch list alone (288 bans).'
-    : `No earlier game in this series yet, so this is the patch list only. ${REPEAT_BAN_EVIDENCE.note}`;
+    : 'No earlier game in this series yet, so this is the patch list only (LEC and LCS, up to 12 October 2026).';
   $('habits').innerHTML = rb.rows.map(x => `<div class="row"><b>${x.champ}</b><div class="track hot"><i style="width:${rb.games ? 100 * x.used / rb.games : 0}%"></i></div><span>${x.why}</span></div>`).join('');
 
   // Fearless pool

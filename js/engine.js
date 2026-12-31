@@ -46,7 +46,15 @@ export function assignRoles(picks) {
     });
   };
   walk(0, new Set(), 0, {});
-  return best && best.roles;
+  if (best) return best.roles;
+  // Role clash (real drafts do this): nearest assignment, board keeps moving.
+  const out = {}, used = new Set();
+  picks.forEach(p => {
+    const role = (p.role ? [p.role] : CHAMPS[p.champ].roles).find(r => !used.has(r))
+      || ROLES.find(r => !used.has(r)) || CHAMPS[p.champ].roles[0];
+    out[p.champ] = role; used.add(role);
+  });
+  return out;
 }
 
 export function readState({ games, g, pools }) {

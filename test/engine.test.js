@@ -147,3 +147,66 @@ test('buff label does not change repeatBans order', () => {
   const b = repeatBans(games, 3, 'C9', {}, 5, undefined);
   assert.deepEqual(a.rows.map(r=>r.champ), b.rows.map(r=>r.champ));
 });
+
+import { DEFAULT_PATCH, MID_TYPES } from '../js/data.js';
+import { LEAGUE, TEAM_REFERENCE } from '../js/map-reference.js';
+import { effectivePatch, flip, gamePlan } from '../js/engine.js';
+
+test('game plan: No plan leaves decide and repeatBans exactly as before', () => {
+  const games = loadSeries();
+  games[3].actions = [];
+  const st = readState({ games, g: 3, pools: NO_POOLS });
+  const callBefore = decide(st);
+  const bansBefore = repeatBans(games, 3, 'C9', st.locked);
+  assert.deepEqual(gamePlan(st, 'KC', 'none'), []);
+  assert.deepEqual(decide(st), callBefore);
+  assert.deepEqual(repeatBans(games, 3, 'C9', st.locked), bansBefore);
+  for (const p of ['dive', 'late']) {
+    const rows = gamePlan(st, 'KC', p);
+    assert.equal(rows.length, 5);
+    for (const r of rows) {
+      assert.ok(r.suggestions.length <= 3);
+      for (const n of r.suggestions) assert.ok(!st.gone.has(n), n);
+    }
+  }
+  const mid = gamePlan(st, 'KC', 'late', 'poke').find(r => r.role === 'mid');
+  for (const n of mid.suggestions) assert.ok(MID_TYPES.poke.champs.includes(n), n);
+});
+
+test('flip mirrors squares between the two bases', () => {
+  assert.equal(flip('F1'), 'C8');
+  assert.equal(flip('H3'), 'A6');
+  assert.equal(flip('A1'), 'H8');
+  for (const c of 'ABCDEFGH') for (let r = 1; r <= 8; r++)
+    assert.equal(flip(flip(c + r)), c + r);
+});
+
+test('every MID_TYPES champion exists, can play mid, and has at most two types', () => {
+  const count = {};
+  for (const t of Object.values(MID_TYPES)) for (const n of t.champs) {
+    assert.ok(CHAMPS[n], n);
+    assert.ok(CHAMPS[n].roles.includes('mid'), n);
+    count[n] = (count[n] || 0) + 1;
+    assert.ok(count[n] <= 2, n);
+  }
+});
+
+test('every square in map-reference.js is a map square', () => {
+  const all = [LEAGUE, ...Object.values(TEAM_REFERENCE)];
+  for (const t of all) for (const key of ['madeTop', 'caughtTop'])
+    for (const [sq] of t[key]) assert.match(sq, /^[A-H][1-8]$/, sq);
+});
+
+test('DEFAULT_PATCH never changes demo suggestions', () => {
+  const shipped = { name: '27.1', buffed: ['Ahri'], nerfed: [], adjusted: [], bans: ['Ahri'] };
+  assert.equal(effectivePatch(undefined, true, shipped), null);
+  assert.equal(effectivePatch(undefined, false, shipped), shipped);
+  assert.equal(effectivePatch(null, false, shipped), null);
+  assert.ok(DEFAULT_PATCH === null || typeof DEFAULT_PATCH.name === 'string');
+  const games = loadSeries();
+  games[3].actions = [];
+  const st = readState({ games, g: 3, pools: NO_POOLS });
+  const before = decide(st);
+  st.patch = effectivePatch(undefined, true, shipped);
+  assert.deepEqual(decide(st), before);
+});

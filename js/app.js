@@ -23,18 +23,24 @@ const boot = data => {
   drawPools(); fillPatchInputs(); draw();
 };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* fine without it */ } };
+const resetBrief = () => {
+  $('copy-brief').textContent = 'Copy brief';
+  $('brief-status').textContent = '';
+  $('brief-text').hidden = true;
+};
 
 const real = () => realActions(SERIES.games[S.g]);
 const onScript = () => S.games[S.g].actions.every((a, i) => real()[i].champ === a.champ);
 function act(champ, role) {
   const st = readState(S);
   if (st.done) return;
+  resetBrief();
   S.games[S.g].actions.push({ team: st.turn.team, type: st.turn.type, champ, role });
   S.q = ''; $('q').value = ''; draw();
 }
 const seg = (id, items, now, pick) => {
   $(id).innerHTML = items.map(([v, t]) => `<button data-v="${v}" aria-pressed="${v === String(now)}">${t}</button>`).join('');
-  $(id).onclick = e => { const b = e.target.closest('button'); if (b) { pick(b.dataset.v); draw(); $(id).querySelector(`[data-v="${b.dataset.v}"]`)?.focus(); } };
+  $(id).onclick = e => { const b = e.target.closest('button'); if (b) { if (id === 'games' || id === 'you') resetBrief(); pick(b.dataset.v); draw(); $(id).querySelector(`[data-v="${b.dataset.v}"]`)?.focus(); } };
 };
 
 const patch = () => effectivePatch(S.patch, S.demo);
@@ -138,19 +144,20 @@ const byLower = Object.fromEntries(Object.keys(CHAMPS).map(n => [n.toLowerCase()
 $('pools').addEventListener('change', e => {
   const i = e.target, names = i.value.split(',').map(x => x.trim()).filter(Boolean);
   const bad = names.filter(n => !byLower[n.toLowerCase()]);
+  resetBrief();
   S.pools[i.dataset.t][i.dataset.r] = names.map(n => byLower[n.toLowerCase()]).filter(Boolean);
   $('perr').textContent = bad.length ? `Not in the champion list: ${bad.join(', ')}` : '';
   draw();
 });
-$('acts').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.go) { S.g++; draw(); } else if (b.dataset.skip) act(null); else act(b.dataset.c); });
+$('acts').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.go) { resetBrief(); S.g++; draw(); } else if (b.dataset.skip) act(null); else act(b.dataset.c); });
 $('grid').addEventListener('click', e => { const b = e.target.closest('button'); if (b) act(b.dataset.c); });
 $('copy-brief')?.addEventListener('click', async () => {
+  resetBrief();
   const briefState = { ...S, ...readState(S), patchBans: patch()?.bans };
   const brief = seriesBrief(briefState, S.you), box = $('brief-text');
   try {
     await navigator.clipboard.writeText(brief);
     $('copy-brief').textContent = 'Copied';
-    $('brief-status').textContent = 'Copied';
     box.hidden = true;
   } catch {
     box.value = brief; box.hidden = false; box.focus(); box.select();
@@ -158,19 +165,20 @@ $('copy-brief')?.addEventListener('click', async () => {
   }
 });
 $('q').addEventListener('input', e => { S.q = e.target.value; draw(); });
-$('back').addEventListener('click', () => { S.games[S.g].actions.pop(); draw(); });
+$('back').addEventListener('click', () => { resetBrief(); S.games[S.g].actions.pop(); draw(); });
 $('next').addEventListener('click', () => { const r = real()[S.games[S.g].actions.length]; if (r) act(r.champ, r.role); });
-$('clear').addEventListener('click', () => { S.games[S.g].actions = []; draw(); });
+$('clear').addEventListener('click', () => { resetBrief(); S.games[S.g].actions = []; draw(); });
 
 $('newseries')?.addEventListener('click', () => {
   const a = $('team-a').value.trim() || 'Team A', b = $('team-b').value.trim() || 'Team B';
+  resetBrief();
   S = { games: Array.from({ length: 5 }, () => ({ first: 'C9', winner: null, actions: [] })),
     g: 0, you: 'C9', pools: { C9: {}, KC: {} }, role: 'all', q: '', names: { C9: a, KC: b }, demo: false, plan: 'none', midType: 'any', roleTypes: {}, side: 'blue' };
   drawPools(); fillPatchInputs(); draw();
 });
-$('demo')?.addEventListener('click', () => { S = fresh(); drawPools(); fillPatchInputs(); draw(); });
+$('demo')?.addEventListener('click', () => { resetBrief(); S = fresh(); drawPools(); fillPatchInputs(); draw(); });
 $('firstpick')?.addEventListener('change', e => {
-  if (!S.games[S.g].actions.length) { S.games[S.g].first = e.target.value; draw(); }
+  if (!S.games[S.g].actions.length) { resetBrief(); S.games[S.g].first = e.target.value; draw(); }
 });
 
 const parseNames = v => v.split(',').map(x=>x.trim()).filter(Boolean);
@@ -181,9 +189,10 @@ $('patch-apply')?.addEventListener('click', () => {
   out.bans = out.bans.slice(0,10);
   $('patch-err').textContent = bad.length ? `Not in the champion list: ${bad.join(', ')}` : '';
   S.patch = { name: $('patch-name').value.trim() || 'new patch', ...out };
+  resetBrief();
   draw();
 });
-$('patch-clear')?.addEventListener('click', () => { S.patch = null; $('patch-err').textContent=''; fillPatchInputs(); draw(); });
+$('patch-clear')?.addEventListener('click', () => { resetBrief(); S.patch = null; $('patch-err').textContent=''; fillPatchInputs(); draw(); });
 
 // --- Game plan, map, team reference ---------------------------------------
 const DEMO_REF = { C9: 'Cloud9 Kia', KC: 'Karmine Corp' };
@@ -276,13 +285,14 @@ function drawGamePlan(st, you, them) {
     line('We are often caught at', us?.caughtTop, us?.caught, us?.games, false, 'catches') +
     line('League catches made at', LEAGUE.madeTop, LEAGUE.made, LEAGUE.games, false, 'catches made');
 }
-$('gp-plan')?.addEventListener('change', e => { S.plan = e.target.value; squaresShownFor = null; draw(); });
-$('gp-side')?.addEventListener('change', e => { S.side = e.target.value; squaresShownFor = null; draw(); });
-$('gp-us')?.addEventListener('change', e => { S.refUs = e.target.value; draw(); });
-$('gp-them')?.addEventListener('change', e => { S.refThem = e.target.value; draw(); });
+$('gp-plan')?.addEventListener('change', e => { resetBrief(); S.plan = e.target.value; squaresShownFor = null; draw(); });
+$('gp-side')?.addEventListener('change', e => { resetBrief(); S.side = e.target.value; squaresShownFor = null; draw(); });
+$('gp-us')?.addEventListener('change', e => { resetBrief(); S.refUs = e.target.value; draw(); });
+$('gp-them')?.addEventListener('change', e => { resetBrief(); S.refThem = e.target.value; draw(); });
 $('gp-rows')?.addEventListener('change', e => {
   const role = e.target.dataset.roleType;
   if (!role) return;
+  resetBrief();
   if (role === 'mid') S.midType = e.target.value;
   else S.roleTypes[role] = e.target.value;
   draw();
@@ -298,11 +308,11 @@ $('gp-apply')?.addEventListener('click', () => {
   const canon = sq => S.side === 'red' ? flip(sq) : sq;
   S.map = { ...S.map, [S.plan]: { main: main.map(canon), wards: wards.map(canon),
     objectives: [[canon(obj[0]), 'Baron'], [canon(obj[1]), 'Dragon']] } };
-  $('gp-err').textContent = ''; squaresShownFor = null; draw();
+  resetBrief(); $('gp-err').textContent = ''; squaresShownFor = null; draw();
 });
 $('gp-reset')?.addEventListener('click', () => {
   if (S.map) delete S.map[S.plan];
-  $('gp-err').textContent = ''; squaresShownFor = null; draw();
+  resetBrief(); $('gp-err').textContent = ''; squaresShownFor = null; draw();
 });
 
 const hot = window.claude?.hot;

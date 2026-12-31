@@ -2,10 +2,11 @@ import { CHAMPS, POOLS, ROLES, TEAMS } from './data.js';
 import { ORDER, REPEAT_BAN_EVIDENCE, decide, exposed, habits, loadSeries, other, plan, poolLeft, rank, readState, realActions, repeatBans, unavailableReason } from './engine.js';
 import { SERIES } from './data.js';
 
-const $ = id => document.getElementById(id), KEY = 'one-call-v2';
+const $ = id => document.getElementById(id), KEY = 'one-call-v3';
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const tname = t => esc(S.names?.[t] || TEAMS[t].name);
+const raw = t => S.names?.[t] || TEAMS[t].name;
+const tname = t => esc(raw(t));
 const fresh = () => {
   const games = loadSeries();
   games[3].actions = []; // opens before Game 4 bans: repeat-ban guesses hit 3 of 3
@@ -45,7 +46,7 @@ function draw() {
   // The call
   if (call) {
     const t = st.turn, mine = t.team === you, n = st[t.type === 'pick' ? 'picks' : 'bans'][t.team].length + 1;
-    $('turn').textContent = `${tname(t.team)}, ${t.type} ${n} of 5${mine ? '' : ': their most dangerous move'}`;
+    $('turn').textContent = `${raw(t.team)}, ${t.type} ${n} of 5${mine ? '' : ': their most dangerous move'}`;
     $('big').textContent = `${mine ? cap(t.type) : 'Expect'} ${call.champ}`;
     $('firm').textContent = `${cap(call.role)}. ${call.firm}, ${call.gap.toFixed(1)} points ahead of ${call.next[0]?.champ ?? 'nothing else'}.`;
     $('why').innerHTML = call.why.slice(0, 5).map(w => `<li class="${w.pts < 0 ? 'neg' : ''}"><b>${w.pts > 0 ? '+' : '−'}${Math.abs(w.pts).toFixed(1)}</b><span>${w.text}</span></li>`).join('');
@@ -71,11 +72,11 @@ function draw() {
   if (!S.demo) $('stage').textContent = '';
   else if (!script) $('stage').textContent = 'You have left the real draft. Go back, or clear the game and replay it.';
   else if (r) { const pos = rank(st).findIndex(x => x.champ === r.champ) + 1;
-    $('stage').textContent = `On stage, ${tname(r.team)} ${r.type === 'ban' ? 'banned' : 'picked'} ${r.champ} here. This board ranks it ${pos ? `number ${pos}` : 'as wasted'}.`; }
-  else $('stage').textContent = `On stage, ${tname(SERIES.games[S.g].winner)} won this game.`;
+    $('stage').textContent = `On stage, ${raw(r.team)} ${r.type === 'ban' ? 'banned' : 'picked'} ${r.champ} here. This board ranks it ${pos ? `number ${pos}` : 'as wasted'}.`; }
+  else $('stage').textContent = `On stage, ${raw(SERIES.games[S.g].winner)} won this game.`;
 
   // Plan checks
-  $('pa').textContent = you; $('pb').textContent = them;
+  $('pa').textContent = raw(you); $('pb').textContent = raw(them);
   const P = { [you]: plan(st, you), [them]: plan(st, them) };
   const cell = (names, need, bad) => { const p = names.length ? names.join(', ') : 'Missing'; return `<td class="${bad || (need && !names.length) ? 'miss' : ''}">${need || names.length ? p : 'Not yet'}</td>`; };
   const rows = [
@@ -102,8 +103,8 @@ function draw() {
   const rb = repeatBans(S.games, S.g, them, st.locked);
   const ev = S.g === 1 ? REPEAT_BAN_EVIDENCE.g2 : REPEAT_BAN_EVIDENCE.g35;
   $('hh').textContent = rb.games
-    ? `Bans ${them} are likely to repeat`
-    : `Bans ${them} are likely to use in Game 1`;
+    ? `Bans ${raw(them)} are likely to repeat`
+    : `Bans ${raw(them)} are likely to use in Game 1`;
   $('hs').textContent = rb.games
     ? 'Their early bans from this series come first, then the patch list. Worlds 2026 test, Games 2-5: 63% of early bans found in five guesses, against 52% for the patch list alone (288 bans).'
     : 'No earlier game in this series yet, so this is the patch list only (LEC and LCS, up to 12 October 2026).';
@@ -117,7 +118,7 @@ function draw() {
 }
 
 function drawPools() {
-  $('pools').innerHTML = ROLES.flatMap(r => ['C9', 'KC'].map(t => `<label>${TEAMS[t].players[r]} (${t}, ${r})<input id="p-${t}-${r}" data-t="${t}" data-r="${r}"></label>`)).join('');
+  $('pools').innerHTML = ROLES.flatMap(r => ['C9', 'KC'].map(t => `<label>${S.demo ? `${TEAMS[t].players[r]} (${t}, ${r})` : `${tname(t)}, ${r}`}<input id="p-${t}-${r}" data-t="${t}" data-r="${r}"></label>`)).join('');
   document.querySelectorAll('#pools input').forEach(i => { i.value = (S.pools[i.dataset.t][i.dataset.r] || []).join(', '); });
 }
 

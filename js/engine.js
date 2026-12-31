@@ -31,7 +31,7 @@ export function lockedBefore(games, g) {
 }
 
 // Best legal role assignment for a set of picks, or null when they cannot fit five roles.
-export function assignRoles(picks) {
+export function assignRoles(picks, strict = false) {
   let best = null;
   const walk = (i, used, cost, out) => {
     if (best && cost >= best.cost) return;
@@ -47,6 +47,7 @@ export function assignRoles(picks) {
   };
   walk(0, new Set(), 0, {});
   if (best) return best.roles;
+  if (strict) return null;
   // Role clash (real drafts do this): nearest assignment, board keeps moving.
   const out = {}, used = new Set();
   picks.forEach(p => {
@@ -73,11 +74,11 @@ export function readState({ games, g, pools }) {
 // drafted (Ziggs bot/mid) must move aside: try every role for the new champion
 // and reassign the rest, instead of locking earlier picks to their first role.
 const roleFor = (st, team, champ) => {
-  for (const role of CHAMPS[champ].roles) {
-    const fit = assignRoles([...st.picks[team], { champ, role }]);
-    if (fit) return role;
-  }
-  return null;
+  const mine = st.picks[team], roles = CHAMPS[champ].roles;
+  const fit = roles.find(role => assignRoles([...mine, { champ, role }], true));
+  if (fit) return fit;
+  if (assignRoles(mine, true)) return null;
+  return roles.find(r => st.openRoles(team).includes(r)) || null;
 };
 
 // Why a champion cannot be picked now, in plain words for the picker.

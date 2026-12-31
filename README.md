@@ -7,8 +7,25 @@ A Fearless Draft board for League of Legends coaches. Every turn it gives **one*
 - What should we pick or ban right now, and why?
 - Which champion answers something we already picked, and should we ban it?
 - Does our draft have one core, late-game insurance, engage, frontline and mixed damage?
-- What does this opponent ban repeatedly, and what changed in Game 3, 4 or 5?
+- Which bans is this opponent likely to repeat, based on earlier games in the series?
 - How much of each role's pool is left under Fearless rules?
+
+## Does it work?
+
+| Test | Early bans | Patch list | One Call |
+|---|---|---|---|
+| LEC + LCS 2026, Game 2 | 786 | 52.4% | 66.0% |
+| LEC + LCS 2026, Games 3-5 | 585 | 47.9% | 61.4% |
+| Worlds 2026, Games 2-5 (run once) | 288 | 52.4% | 63.2% |
+
+Share of a team's first three bans found in five guesses.
+Worlds gain: +10.8 points (95% CI +6.9 to +14.4, 25 series).
+The rule and test plan were fixed before the Worlds test.
+Cloud9 vs Karmine Corp is excluded: the idea came from it.
+Game 1 has no series memory, so both methods score 45.9%.
+The Worlds test updated its patch list during the event; the
+app ships a fixed list from the last 60 regular-season games.
+Worlds drafts: Leaguepedia.
 
 ## Run it
 
@@ -43,6 +60,6 @@ Picks and bans come from the public record at gol.gg. GRID hackathon data must n
 
 ## How this was built
 
-The first prototype was written with Claude. Describe here, truthfully, what was then built with which JetBrains tool.
+The first prototype was written with Claude. The repeat-ban feature, flex-role fix, full 173-champion list and tests were then built and checked in WebStorm 2026.3.2, including headless project inspection.
 
 Fan-made. Not affiliated with or endorsed by Riot Games, Cloud9, Karmine Corp, GRID or JetBrains.

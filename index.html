@@ -81,6 +81,12 @@ td.miss{color:var(--red);font-weight:600}
 .mapbox svg{width:100%;max-width:420px;height:auto;display:block}
 .mapbox text{font:600 11px Barlow,sans-serif;fill:var(--ink)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--soft);margin-top:8px}
+.mapbox #gp-window{border-top:1px solid var(--line);margin-top:24px;padding-top:16px}
+.mapbox #gp-window h3{font-size:21px}
+.mapbox #gp-window dl{margin:12px 0 0}
+.mapbox #gp-window dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0}
+.mapbox #gp-window dl>div+div{border-top:1px solid var(--line)}
+.mapbox #gp-window dd{margin:0;flex:0 0 auto;font:700 22px/1.1 "Saira Semi Condensed",sans-serif}
 @media(max-width:860px){.gp{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){
   .gp table{display:block}
@@ -112,7 +118,7 @@ td.miss{color:var(--red);font-weight:600}
       <p class="note" id="gp-note"></p>
       <p class="note">Coach rule, not tested. Staff and players decide.</p>
       <div id="gp-ref"></div>
-      <p class="note">LEC and LCS 2026, before minute 25. Small counts per square: use as a reference.</p>
+      <p class="note">LEC and LCS 2026, before minute 25. These are counts, not a forecast: league squares matched the next catches better than a team's own squares.</p>
     </div>
     <div class="mapbox">
       <div id="gp-map"></div>
@@ -125,6 +131,16 @@ td.miss{color:var(--red);font-weight:600}
         <button id="gp-apply">Apply squares</button><button id="gp-reset">Reset squares</button>
       </div>
       <p class="note" id="gp-err" role="alert"></p>
+      <section id="gp-window">
+        <h3>Two minutes before an objective</h3>
+        <p>Behind by 1,500 gold or more after minute 20? This is how often the team that was behind took the drake, Baron or Elder that spawned next.</p>
+        <dl>
+          <div><dt>They caught an opponent alone</dt><dd>37%</dd></div>
+          <div><dt>Nobody was caught</dt><dd>22%</dd></div>
+          <div><dt>They got caught themselves</dt><dd>13%</dd></div>
+        </dl>
+        <p class="note">LEC and LCS 2026: 107, 1,082 and 153 cases. In 2025 (LCK, LEC and LTA) it was 31%, 20% and 12%. This is a link, not proof of cause. Ambushes that failed without a kill are not counted.</p>
+      </section>
     </div>
   </div>
 </details>

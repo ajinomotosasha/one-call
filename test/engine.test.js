@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CHAMPS, COUNTERS, SERIES } from '../js/data.js';
-import { ORDER, assignRoles, decide, exposed, habits, loadSeries, lockedBefore, rank, readState, repeatBans } from '../js/engine.js';
+import { ORDER, realActions, assignRoles, decide, exposed, habits, loadSeries, lockedBefore, rank, readState, repeatBans } from '../js/engine.js';
 
 const NO_POOLS = { C9: {}, KC: {} };
 const at = (g, step, pools = NO_POOLS) => {
@@ -106,4 +106,14 @@ test('repeat-ban output matches the GRID backtest on the C9 vs KC series', () =>
   assert.deepEqual(names(4, 'KC'), [["K'Sante", 3], ['Nocturne', 2], ['Pantheon', 1], ['Skarner', 1], ['Ryze', 0]]);
   assert.deepEqual(names(0, 'C9').map(x => x[0]), ['Cassiopeia', 'Nocturne', 'Vi', 'Olaf', 'Lee Sin']);
   assert.deepEqual(names(0, 'KC').map(x => x[0]), ['Cassiopeia', 'Nocturne', 'Vi', 'Olaf', 'Lee Sin']);
+});
+
+test('new series: empty games, chosen first pick, fearless and repeat bans work', () => {
+  const games = Array.from({ length: 5 }, () => ({ first: 'KC', winner: null, actions: [] }));
+  games[0].actions = realActions(SERIES.games[0]).map(a => ({ ...a }));
+  const st = readState({ games, g: 1, pools: NO_POOLS });
+  assert.equal(st.turn.team, 'KC');
+  assert.equal(Object.keys(st.locked).length, 10);
+  const rb = repeatBans(games, 1, 'C9', st.locked);
+  assert.ok(rb.rows.length > 0);
 });

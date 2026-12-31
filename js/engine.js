@@ -230,8 +230,7 @@ export function repeatBans(games, g, team, locked = {}, size = 5) {
     games: before.length,
     rows: ranked.slice(0, size).map(champ => ({
       champ, used: used[champ] || 0, of: before.length,
-      why: used[champ] ? `Early-banned in ${used[champ]} of ${before.length} earlier games`
-        : 'From the patch list: last 60 regular-season games, GRID data ends 12 October',
+      why: used[champ] ? `${used[champ]} of ${before.length} games` : 'Patch list',
     })),
   };
 }

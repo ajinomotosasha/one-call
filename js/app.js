@@ -2,7 +2,7 @@ import { CHAMPS, POOLS, ROLES, TEAMS } from './data.js';
 import { ORDER, REPEAT_BAN_EVIDENCE, decide, exposed, habits, loadSeries, other, plan, poolLeft, rank, readState, realActions, repeatBans, unavailableReason } from './engine.js';
 import { SERIES } from './data.js';
 
-const $ = id => document.getElementById(id), KEY = 'one-call-v1';
+const $ = id => document.getElementById(id), KEY = 'one-call-v2';
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const fresh = () => {
   const games = loadSeries();

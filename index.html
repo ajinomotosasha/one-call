@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One Call draft board</title>
+<meta name="claude:search" content="A fearless draft assistant for League of Legends best-of-five series. A coach steps through picks and bans, gets one recommended action per turn with its reasons, sees which champions are locked, plan checks for both teams and opponent ban habits. Sky blue call card over a white draft board. Also known as a pick/ban tool or draft simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Saira+Semi+Condensed:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#06202e);--ink:light-dark(#06202e,#eaf6fc);--soft:light-dark(#46606d,#a9c4d1);--line:light-dark(#cfdde4,#24485a);--panel:light-dark(#eef7fc,#0c2c3d);--sky:#35b8f1;--deep:#06202e;--red:light-dark(#c9231b,#ff8a80);--ok:light-dark(#06202e,#eaf6fc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Saira Semi Condensed",Barlow,sans-serif;line-height:1.08;margin:0}
+h2{font-size:26px}p{margin:0}
+.wrap{max-width:1240px;margin:auto;padding-inline:16px}
+button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:6px}
+button{cursor:pointer;border:1.5px solid currentColor;background:none;padding:6px 14px;font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid light-dark(#06202e,#fff);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{background:var(--sky);color:var(--deep);padding-block:18px 26px}
+.top :focus-visible{outline-color:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+.bar h1{font-size:32px}.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{min-width:48px;padding:6px 12px}.seg button[aria-pressed=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
+.call{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px 40px;margin-top:20px;align-items:end}
+.call .big{font-size:clamp(44px,8vw,84px);font-weight:700;margin-block:4px 6px;overflow-wrap:anywhere}
+.call .turn{font-weight:600;font-size:18px}.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.acts .go{background:var(--deep);color:#fff;border-color:var(--deep)}
+.why{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.why li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:baseline;border-top:1.5px solid #06202e40;padding-top:7px;font-weight:500}
+.why b{font:700 20px "Saira Semi Condensed",sans-serif}.why .neg b{color:#8e0f09}
+@media(max-width:760px){.call{grid-template-columns:minmax(0,1fr);align-items:start}}
+</style>
+<header class="top"><div class="wrap">
+  <div class="bar"><h1>One Call</h1>
+    <div class="seg" id="games" role="group" aria-label="Game in the series"></div>
+    <div class="seg" id="you" role="group" aria-label="Your team"></div></div>
+  <div class="call"><div aria-live="polite">
+      <p class="turn" id="turn"></p><p class="big" id="big"></p><p id="firm"></p>
+      <div class="acts" id="acts"></div></div>
+    <ul class="why" id="why"></ul></div>
+</div></header>
+<style>
+main{padding-block:28px 40px}.cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:36px 40px}
+.head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.board{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.team h3{font-size:20px;padding-bottom:6px;border-bottom:4px solid var(--ink)}.team.us h3{border-color:var(--sky)}
+.bans{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:4px;margin-block:8px}
+.bans span{border:1px solid var(--line);border-radius:4px;padding:3px 6px;font-size:13px;min-height:28px;color:var(--red);text-decoration:line-through;overflow-wrap:anywhere}
+.slot{display:grid;align-content:center;min-height:54px;background:var(--panel);border-radius:6px;padding:6px 12px;margin-top:6px}
+.slot b{font:700 19px/1.1 "Saira Semi Condensed",sans-serif}.slot small{color:var(--soft);font-size:14px}
+.now{outline:3px solid var(--sky);outline-offset:-3px}.note{color:var(--soft);margin-top:12px}
+table{width:100%;border-collapse:collapse}th,td{text-align:start;padding:9px 8px 9px 0;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
+td.miss{color:var(--red);font-weight:600}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main class="wrap"><div class="cols">
+  <section aria-labelledby="bh"><div class="head"><h2 id="bh"></h2>
+      <div class="seg"><button id="back">Back</button><button id="next">Next real move</button><button id="clear">Clear game</button></div></div>
+    <div class="board" id="board"></div><p class="note" id="stage"></p></section>
+  <section aria-labelledby="ph"><h2 id="ph">Does the draft hold together?</h2>
+    <table><thead><tr><th>Check</th><th id="pa"></th><th id="pb"></th></tr></thead><tbody id="plan"></tbody></table></section>
+</div>
+<style>
+.pick{margin-top:40px}.tools{display:flex;flex-wrap:wrap;gap:8px;margin-block:12px}
+.tools input{flex:1 1 200px;border:1.5px solid var(--line);background:var(--bg);padding:6px 12px}
+.tools button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:6px;max-height:420px;overflow:auto;padding:3px}
+.grid button{display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:start;border:1px solid var(--line);padding:6px 10px;font-weight:500}
+.grid span{color:var(--soft);font-size:14px;white-space:nowrap}
+</style>
+<section class="pick" aria-labelledby="ch"><h2 id="ch">Overrule it: choose any champion</h2>
+  <div class="tools"><input id="q" type="search" placeholder="Search champion" aria-label="Search champion"><div class="seg" id="roles" role="group" aria-label="Role"></div></div>
+  <div class="grid" id="grid"></div></section>
+<style>
+.lower{margin-top:40px}.row{display:grid;grid-template-columns:84px minmax(0,1fr) 92px;gap:12px;align-items:center;margin-top:10px}
+.track{height:20px;background:var(--panel);border-radius:4px;overflow:hidden}.track i{display:block;height:100%;background:var(--sky)}
+.track.hot i{background:var(--red)}.row b,.row span{font-size:15px}
+.pools{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin-top:12px}.pools label{display:grid;gap:3px;font-size:15px;font-weight:600}
+.pools input{border:1.5px solid var(--line);background:var(--bg);padding:6px 10px;width:100%;font-weight:400}
+details{margin-top:36px;border-top:4px solid var(--ink);padding-top:12px}summary{cursor:pointer;min-height:44px;font:700 22px "Saira Semi Condensed",sans-serif}
+details p{max-width:70ch;margin-bottom:12px}
+@media(max-width:560px){.pools{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="cols lower">
+  <section aria-labelledby="hh"><h2 id="hh"></h2><p class="note" id="hs"></p><div id="habits"></div></section>
+  <section aria-labelledby="fh"><h2 id="fh"></h2><div id="left"></div></section>
+</div>
+<section class="lower" aria-labelledby="oh"><h2 id="oh">Player comfort picks</h2>
+  <p class="note">Separate champions with commas. The starting names were mentioned on the broadcast; they are not statistics.</p>
+  <div class="pools" id="pools"></div><p class="note" id="perr" role="status"></p></section>
+<details><summary>How the call is made, and what it cannot do yet</summary>
+  <p>Every legal champion is scored on patch priority, player comfort, matchups against picks already shown, answers it leaves open, and holes in the team plan: one core, late-game insurance, engage, frontline and mixed damage. The highest score becomes the call. Bans add one more rule: remove the champion that answers a pick you already made.</p>
+  <p>Scores are not win rates. Champion ratings are hand-written starter values for patch 26.20, and matchup notes come from the Caedrel co-stream of this series, Master+ win rates for Locke, and general knowledge. They need checking against official match data before a coach relies on them.</p>
+  <p>Picks and bans are from the public record at gol.gg. The order inside a double pick is not published, and the Game 2 pick order was taken from the broadcast.</p>
+  <p>Fan-made prototype. Not affiliated with or endorsed by Riot Games, Cloud9, Karmine Corp, GRID or JetBrains.</p></details>
+</main>
+<script type="module" src="js/app.js"></script>
+</body></html>

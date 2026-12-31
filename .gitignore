@@ -1,0 +1,11 @@
+node_modules/
+.DS_Store
+# GRID hackathon data may not be redistributed
+*.jsonl
+*.jsonl.zst
+grid-data/
+stl-hackathon-2026-grid-starter/
+draft-out/
+*.zst
+*.parquet
+*.duckdb

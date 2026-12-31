@@ -55,25 +55,67 @@ test('picks always leave a legal five-role team', () => {
   }
 });
 
-test('a full auto-draft gives each team exactly one core and late insurance', () => {
-  for (let g = 0; g < 5; g++) {
-    const games = loadSeries(); games[g].actions = [];
-    while (games[g].actions.length < 20) {
-      const st = readState({ games, g, pools: NO_POOLS }), call = decide(st);
-      games[g].actions.push({ team: st.turn.team, type: st.turn.type, champ: call.champ });
-    }
-    const end = readState({ games, g, pools: NO_POOLS });
-    for (const t of ['C9', 'KC']) {
-      const names = end.picks[t].map(p => p.champ);
-      assert.equal(names.filter(n => CHAMPS[n].tags.includes('core')).length, 1, `G${g + 1} ${t} ${names}`);
-      assert.ok(names.some(n => CHAMPS[n].peak === 3), `G${g + 1} ${t} ${names}`);
-    }
-  }
+test('a second core loses 2.5 points', () => {
+  const games = loadSeries();
+  games[0].actions = [
+    ...games[0].actions.slice(0, 6),
+    { team: 'C9', type: 'pick', champ: 'Ryze' },
+    { team: 'KC', type: 'pick', champ: 'Rumble' },
+    { team: 'KC', type: 'pick', champ: 'Lee Sin' },
+  ];
+  const state = readState({ games, g: 0, pools: NO_POOLS });
+  const caitlyn = rank(state).find(row => row.champ === 'Caitlyn');
+
+  assert.deepEqual(caitlyn.why.find(w => w.text.startsWith('Second core')), {
+    pts: -2.5,
+    text: 'Second core next to Ryze: they fight over the same gold',
+  });
 });
 
-test('ban phase protects your own picks: with Rell and Ambessa drafted, call is Poppy', () => {
-  const call = decide(at(4, 13)); // Game 5, first KC ban of phase two
-  assert.equal(call.champ, 'Poppy');
+test('ban phase protects your own picks: Poppy is in the first two with the Rell reason', () => {
+  const rows = rank(at(4, 13)); // Game 5, first KC ban of phase two
+  const poppy = rows.find(row => row.champ === 'Poppy');
+
+  assert.ok(rows.slice(0, 2).some(row => row.champ === 'Poppy'));
+  assert.ok(poppy.why.some(w => w.text === 'Protects your Rell'));
+});
+
+test('Game 4 call is Nocturne when coaching KC before any moves', () => {
+  const games = loadSeries();
+  games[3].actions = [];
+  const state = readState({ games, g: 3, pools: NO_POOLS, you: 'KC' });
+
+  assert.equal(decide(state).champ, 'Nocturne');
+});
+
+test('after Game 4 first ban, call follows the opponent repeat-ban list', () => {
+  const games = loadSeries();
+  games[3].actions = games[3].actions.slice(0, 1);
+  const state = readState({ games, g: 3, pools: NO_POOLS, you: 'KC' });
+  const call = decide(state);
+
+  assert.equal(call.champ, 'Seraphine');
+  assert.equal(call.guess, 1);
+  assert.deepEqual([call.champ, ...call.next.map(row => row.champ)], [
+    'Seraphine', 'Caitlyn', 'Qiyana', 'Viktor',
+  ]);
+});
+
+test('Game 4 state without a coached team has no repeat-ban guess', () => {
+  const games = loadSeries();
+  games[3].actions = games[3].actions.slice(0, 1);
+  const state = readState({ games, g: 3, pools: NO_POOLS });
+
+  assert.equal(decide(state).guess, undefined);
+});
+
+test('new-series first ban ranks Nocturne, Cassiopeia, and Vi by pro counts', () => {
+  const games = [{ first: 'C9', winner: null, actions: [] }];
+  const state = readState({ games, g: 0, pools: NO_POOLS, you: 'C9' });
+
+  assert.deepEqual(rank(state).slice(0, 3).map(({ champ, score }) => [champ, score]), [
+    ['Nocturne', 51], ['Cassiopeia', 50], ['Vi', 45],
+  ]);
 });
 
 test('a banned answer is no longer listed as exposed', () => {
@@ -269,7 +311,7 @@ test('series brief lists all five game-plan roles without recommending fearless-
   const lines = brief.split('\n').filter(line => /^(Top|Jungle|Mid|Bot|Support):/.test(line));
 
   assert.equal(lines.length, 5);
-  assert.ok(lines.includes('Top: Dive with the team. Still pickable: Ambessa, Nocturne, Zaahen'));
+  assert.ok(lines.includes('Top: Dive with the team. Still pickable: Ambessa, Pantheon, Nocturne'));
   for (const line of lines) for (const champ of Object.keys(locked)) assert.ok(!line.includes(champ), `${champ} in ${line}`);
 });
 

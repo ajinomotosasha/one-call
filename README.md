@@ -34,6 +34,14 @@ Worlds drafts: Leaguepedia.
 
 Check the Worlds test yourself: see worlds-test/
 
+### Pick and ban suggestions
+
+The suggestions start from what pros picked and banned in the last 60 LEC and LCS games.
+On Worlds 2026 the real pick was among the four names 23.7% of the time, against 16.9% with
+our earlier hand-written scores. For the opponent's bans it was 44.3% against 15.2%.
+We compared several versions on Worlds, so this is a check, not a clean one-time test.
+Matching pros does not prove that a pick wins. See pick-test/
+
 ## Map reference
 
 We counted 1,273 catches in 452 LEC and LCS games from 2026. A catch is a kill
@@ -60,19 +68,22 @@ npm run replay                # compares the engine with the real drafts
 |---|---|
 | `index.html` | Page and styles |
 | `js/data.js` | Champion ratings, matchup notes, player pools, series data |
+| `js/pro-picks.js` | Pro pick and ban counts |
 | `js/engine.js` | Draft rules and scoring, pure functions |
 | `js/app.js` | Interface |
 | `test/engine.test.js` | Rule tests |
+| `tools/picks.py` | Pro pick and ban count tooling |
 | `tools/replay.js` | Replay against Cloud9 vs Karmine Corp, Worlds 2026 Play-In |
 | `tools/analyze.py` | Data check, first-pick table, repeat-ban backtest (aggregates only) |
 | `tools/extract.py` | Extract draft rows from GRID feeds, output kept outside the repo |
 | `js/map-reference.js` | Catch counts per map square and team, aggregates only |
 | `tools/catches.py` | Counts catches per map square from GRID feeds, writes `js/map-reference.js` (aggregates only) |
+| `pick-test/` | Worlds 2026 pick and ban suggestion check |
 
 ## Known limits
 
 - Scores are not win rates.
-- Champion ratings are hand-written starter values for patch 26.20.
+- Pro counts end on 13 October 2026. Roles, tags and coach rules are still written by hand.
 - Many matchup notes come from commentary on the same five games used in the replay, so the replay is a sanity check and not a validation.
 - Player pools are placeholders until official match data is connected.
 
@@ -85,7 +96,7 @@ Picks and bans come from the public record at gol.gg. GRID hackathon data must n
 The first prototype was written with Claude. Development continued with the Muse AI agent: the repeat-ban feature, flex-role fix, full 173-champion list and tests were built by the agent, and the project was opened and inspected in WebStorm 2026.3.2 (headless inspection, clean).
 
 The original game plan and map were built with Muse AI agent from a written spec; project opened, inspected and formatted in WebStorm 2026.3.2; Junie was not used for that work.
-Junie built the mobile-friendly game-plan table, role types for top, jungle, bot and support from champion tags, role-type task labels, the between-games copy brief, and skipped-ban handling with tests.
+Junie built the mobile-friendly game-plan table, role types for top, jungle, bot and support from champion tags, role-type task labels, the between-games copy brief, and skipped-ban handling with tests; it moved the suggestions from hand-written scores to pro counts.
 
 Fan-made. Not affiliated with or endorsed by Riot Games, Cloud9, Karmine Corp, GRID or JetBrains.
 

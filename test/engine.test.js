@@ -117,3 +117,22 @@ test('new series: empty games, chosen first pick, fearless and repeat bans work'
   const rb = repeatBans(games, 1, 'C9', st.locked);
   assert.ok(rb.rows.length > 0);
 });
+
+test('all 98 Worlds drafts can be entered to step 20', async () => {
+  const { readFileSync } = await import('node:fs');
+  const lines = readFileSync(new URL('../worlds-test/drafts.csv', import.meta.url), 'utf8').trim().split('\n').slice(1);
+  assert.equal(lines.length, 98);
+  for (const line of lines) {
+    const cols = line.split(',');
+    const steps = cols.slice(6, 26);
+    assert.equal(steps.length, 20);
+    const games = [{ first: 'C9', winner: null, actions: [] }];
+    steps.forEach((champ, i) => {
+      const st = readState({ games, g: 0, pools: NO_POOLS });
+      assert.ok(CHAMPS[champ], champ);
+      assert.ok(!st.gone.has(champ), champ);
+      games[0].actions.push({ team: st.turn.team, type: st.turn.type, champ });
+    });
+    assert.equal(readState({ games, g: 0, pools: NO_POOLS }).done, true);
+  }
+});

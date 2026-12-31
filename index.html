@@ -68,6 +68,49 @@ td.miss{color:var(--red);font-weight:600}
     <table><thead><tr><th>Check</th><th id="pa"></th><th id="pb"></th></tr></thead><tbody id="plan"></tbody></table></section>
 </div>
 <style>
+.gp{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:24px 40px;align-items:start}
+.gp select{border:1.5px solid var(--line);background:var(--bg);padding:6px 10px;max-width:100%}
+.gp .fits{color:var(--ink);font-weight:600}.gp .nofit{color:var(--red);font-weight:600}
+.mapbox svg{width:100%;max-width:420px;height:auto;display:block}
+.mapbox text{font:600 11px Barlow,sans-serif;fill:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--soft);margin-top:8px}
+@media(max-width:860px){.gp{grid-template-columns:minmax(0,1fr)}}
+</style>
+<details id="gameplan"><summary>Game plan</summary>
+  <div class="tools">
+    <label>Plan <select id="gp-plan" aria-label="Game plan">
+      <option value="none">No plan</option><option value="dive">Dive</option><option value="late">Late game</option>
+    </select></label>
+    <label>Side <select id="gp-side" aria-label="Side">
+      <option value="blue">Blue side</option><option value="red">Red side</option>
+    </select></label>
+    <label>Our team <select id="gp-us" aria-label="Our team reference"></select></label>
+    <label>Opponent <select id="gp-them" aria-label="Opponent team reference"></select></label>
+  </div>
+  <div class="gp">
+    <div>
+      <table><thead><tr><th>Role</th><th>Task</th><th>Picked</th><th>Still pickable</th></tr></thead>
+      <tbody id="gp-rows"></tbody></table>
+      <p class="note" id="gp-note"></p>
+      <p class="note">Coach rule, not tested. Staff and players decide.</p>
+      <div id="gp-ref"></div>
+      <p class="note">LEC and LCS 2026, before minute 25. Small counts per square: use as a reference.</p>
+    </div>
+    <div class="mapbox">
+      <div id="gp-map"></div>
+      <div class="legend" id="gp-legend"></div>
+      <p class="note">Target and danger squares come from match data. Ward squares are a suggestion, not data. Staff decides.</p>
+      <div class="tools">
+        <input id="gp-main" aria-label="Main squares" placeholder="Main squares, e.g. C8, E5, H3">
+        <input id="gp-wards" aria-label="Ward squares" placeholder="Ward squares, e.g. D7, E6, G4">
+        <input id="gp-obj" aria-label="Objective squares" placeholder="Baron, Dragon squares, e.g. C6, F3">
+        <button id="gp-apply">Apply squares</button><button id="gp-reset">Reset squares</button>
+      </div>
+      <p class="note" id="gp-err" role="alert"></p>
+    </div>
+  </div>
+</details>
+<style>
 .pick{margin-top:40px}.tools{display:flex;flex-wrap:wrap;gap:8px;margin-block:12px}
 .tools input{flex:1 1 200px;border:1.5px solid var(--line);background:var(--bg);padding:6px 12px}
 .tools button[aria-pressed=true]{background:var(--ink);color:var(--bg)}

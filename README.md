@@ -11,6 +11,7 @@ A Fearless Draft board for League of Legends coaches. Every turn it gives **one*
 - Does our draft have one core, late-game insurance, engage, frontline and mixed damage?
 - Which bans is this opponent likely to repeat, based on earlier games in the series?
 - How much of each role's pool is left under Fearless rules?
+- What does each role need for our plan, and where are players caught alone?
 
 ## Does it work?
 
@@ -30,6 +31,16 @@ app ships a fixed list from the last 60 regular-season games.
 Worlds drafts: Leaguepedia.
 
 Check the Worlds test yourself: see worlds-test/
+
+## Map reference
+
+We counted 1,273 catches in 452 LEC and LCS games from 2026. A catch is a kill
+before minute 25 where the victim has no teammate within 2,000 units and at least
+two opponents are near. Three of the 64 squares hold 30% of them: the areas around
+the outer towers. After minute 25 no square stands out, so the app makes no claim there.
+
+Ward squares are suggestions, because GRID does not record where wards are placed.
+Whether using these squares wins games has not been tested. Staff and players decide.
 
 ## Run it
 
@@ -53,6 +64,8 @@ npm run replay                # compares the engine with the real drafts
 | `tools/replay.js` | Replay against Cloud9 vs Karmine Corp, Worlds 2026 Play-In |
 | `tools/analyze.py` | Data check, first-pick table, repeat-ban backtest (aggregates only) |
 | `tools/extract.py` | Extract draft rows from GRID feeds, output kept outside the repo |
+| `js/map-reference.js` | Catch counts per map square and team, aggregates only |
+| `tools/catches.py` | Counts catches per map square from GRID feeds, writes `js/map-reference.js` (aggregates only) |
 
 ## Known limits
 

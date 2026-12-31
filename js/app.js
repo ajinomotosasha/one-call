@@ -1,5 +1,5 @@
 import { CHAMPS, POOLS, ROLES, TEAMS } from './data.js';
-import { ORDER, REPEAT_BAN_EVIDENCE, decide, exposed, habits, loadSeries, other, plan, poolLeft, rank, readState, realActions, repeatBans } from './engine.js';
+import { ORDER, REPEAT_BAN_EVIDENCE, decide, exposed, habits, loadSeries, other, plan, poolLeft, rank, readState, realActions, repeatBans, unavailableReason } from './engine.js';
 import { SERIES } from './data.js';
 
 const $ = id => document.getElementById(id), KEY = 'one-call-v1';
@@ -90,7 +90,7 @@ function draw() {
   const list = Object.values(CHAMPS).filter(c => (S.role === 'all' || c.roles.includes(S.role)) && c.name.toLowerCase().includes(q))
     .sort((a, b) => (scored.get(b.name)?.score ?? -99) - (scored.get(a.name)?.score ?? -99) || a.name.localeCompare(b.name));
   $('grid').innerHTML = list.map(c => { const x = scored.get(c.name);
-    const why = x ? x.score.toFixed(1) : st.locked[c.name] ? `used G${st.locked[c.name]}` : st.gone.has(c.name) ? 'taken' : st.done ? '' : 'no role';
+    const why = x ? x.score.toFixed(1) : unavailableReason(st, st.turn?.team ?? you, c.name);
     return `<button data-c="${c.name}" ${x ? '' : 'disabled'}>${c.name}<span>${why}</span></button>`; }).join('') || '<p>No champion matches.</p>';
 
   // Repeat bans: the headline feature. Series memory first, patch list after.

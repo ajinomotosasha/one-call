@@ -61,11 +61,26 @@ export function readState({ games, g, pools }) {
     turn: step < ORDER.length ? { team: teamAt(game.first, step), type: ORDER[step].type } : null };
 }
 
-// Can this team still fit the champion into a free role?
+// Can this team still fit the champion into a free role? A flex pick already
+// drafted (Ziggs bot/mid) must move aside: try every role for the new champion
+// and reassign the rest, instead of locking earlier picks to their first role.
 const roleFor = (st, team, champ) => {
-  const fit = assignRoles([...st.picks[team], { champ }]);
-  return fit ? fit[champ] : null;
+  for (const role of CHAMPS[champ].roles) {
+    const fit = assignRoles([...st.picks[team], { champ, role }]);
+    if (fit) return role;
+  }
+  return null;
 };
+
+// Why a champion cannot be picked now, in plain words for the picker.
+export function unavailableReason(st, team, champ) {
+  if (st.locked[champ]) return `used G${st.locked[champ]}`;
+  if (st.gone.has(champ)) return 'taken';
+  if (st.done) return '';
+  const roles = CHAMPS[champ].roles;
+  if (!roleFor(st, team, champ)) return `${roles.join('/')} already filled`;
+  return '';
+}
 const openAnswers = (st, champ, enemy) => (COUNTERS[champ] || [])
   .filter(c => !st.gone.has(c.by) && c.by !== champ && roleFor(st, enemy, c.by));
 const inPool = (st, team, champ, role) => (st.pools[team][role] || []).includes(champ);

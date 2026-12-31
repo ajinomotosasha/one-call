@@ -1,4 +1,4 @@
-// Champion ratings are STARTER VALUES written by hand for patch 26.20.
+// Champion ratings are STARTER VALUES written by hand for patch 26.20. Full 173-champion list checked against Riot Data Dragon 16.24.1; added champions carry priority 1 until match data rates them.
 // Swap them for GRID / patch data before real use: this is the only file to edit.
 // Row: name | roles (main first) | damage | power peak 1 early 2 mid 3 late | tags | priority 1-3
 const ROWS = `
@@ -103,6 +103,78 @@ Milio|support|AP|3|peel|2
 Neeko|support,mid|AP|2|engage|2
 Braum|support|AD|2|front,tank,peel|2
 Thresh|support|AP|2|pick,peel,engage|1
+Akshan|mid,bot|AD|2|dive|1
+Amumu|jungle,support|AP|2|engage,front,tank|1
+Aurelion Sol|mid|AP|3|core,clear,still|1
+Bel'Veth|jungle|AD|3|core,dive|1
+Blitzcrank|support|AP|1|pick,engage|1
+Brand|support,jungle|AP|2|poke|1
+Briar|jungle|AD|2|dive,engage|1
+Cho'Gath|top,mid|AP|3|front,tank,engage|1
+Darius|top|AD|1|front|1
+Diana|jungle,mid|AP|2|dive,engage|1
+Dr. Mundo|top,jungle|AD|3|front,tank|1
+Ekko|jungle,mid|AP|2|dive,pick|1
+Elise|jungle|AP|1|pick,dive|1
+Evelynn|jungle|AP|2|pick,dive|1
+Fiddlesticks|jungle,support|AP|2|engage|1
+Fiora|top|AD|3|dive|1
+Fizz|mid|AP|2|dive,pick|1
+Gangplank|top|AD|3|poke,clear|1
+Garen|top|AD|2|front|1
+Gragas|top,jungle|AP|2|engage,peel,front|1
+Graves|jungle|AD|2|dive|1
+Hecarim|jungle|AD|2|dive,engage,front|1
+Heimerdinger|bot,top|AP|2|poke,clear,still|1
+Illaoi|top|AD|2|front|1
+Janna|support|AP|2|peel|1
+Karthus|jungle,bot|AP|3|core,clear,still|1
+Kassadin|mid|AP|3|dive|1
+Kayle|top|AP|3|core,peel|1
+Kayn|jungle|AD|2|dive|1
+Lux|support,mid|AP|2|pick,poke,still|1
+Malzahar|mid|AP|3|clear,pick,still|1
+Master Yi|jungle|AD|3|core,dive|1
+Mel|mid,support|AP|3|poke,still|1
+Mordekaiser|top,jungle|AP|2|front,dive|1
+Morgana|support,mid|AP|2|pick,peel|1
+Nasus|top|AD|3|front|1
+Nilah|bot|AD|3|core,dive|1
+Nunu & Willump|jungle|AP|1|engage,front,tank|1
+Pyke|support|AD|1|pick,engage|1
+Quinn|top|AD|1|poke,pick|1
+Rammus|jungle|AD|2|engage,front,tank|1
+Rek'Sai|jungle|AD|1|dive,engage|1
+Rengar|jungle,top|AD|1|pick,dive|1
+Riven|top|AD|2|dive|1
+Samira|bot|AD|2|core,dive|1
+Senna|support,bot|AD|3|poke,peel|1
+Sett|top,support|AD|1|engage,front|1
+Shaco|jungle,support|AD|1|pick|1
+Shyvana|jungle,top|AP|3|front,engage|1
+Singed|top|AP|2|front|1
+Sona|support|AP|3|peel,engage|1
+Soraka|support|AP|2|peel|1
+Swain|support,mid,bot|AP|3|front,engage|1
+Tahm Kench|support,top|AP|2|front,tank,peel|1
+Talon|mid,jungle|AD|1|pick,dive|1
+Taric|support|AP|2|peel,front|1
+Teemo|top|AP|2|poke|1
+Tryndamere|top|AD|3|dive|1
+Twitch|bot|AD|3|core|1
+Udyr|jungle,top|AD|2|front,engage|1
+Urgot|top|AD|2|front|1
+Veigar|mid,bot|AP|3|pick,still|1
+Vladimir|mid,top|AP|3|core|1
+Volibear|jungle,top|AD|1|dive,engage,front|1
+Warwick|jungle,top|AD|2|pick,engage,front|1
+Xerath|support,mid|AP|3|poke,still|1
+Yasuo|mid,bot|AD|3|core,dive|1
+Yuumi|support|AP|3|peel|1
+Zac|jungle,top|AP|2|engage,front,tank|1
+Zed|mid|AD|1|pick,dive|1
+Zilean|support,mid|AP|3|peel,pick|1
+Zyra|support,jungle|AP|2|poke,engage|1
 `;
 
 export const ROLES = ['top', 'jungle', 'mid', 'bot', 'support'];

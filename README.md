@@ -1,5 +1,7 @@
 # One Call
 
+Live demo: https://ajinomotosasha.github.io/one-call/
+
 A Fearless Draft board for League of Legends coaches. Every turn it gives **one** decision (pick or ban) with its reasons, instead of a wall of statistics.
 
 ## What it answers
@@ -41,11 +43,14 @@ npm run replay                # compares the engine with the real drafts
 
 | File | Role |
 |---|---|
+| `index.html` | Page and styles |
 | `js/data.js` | Champion ratings, matchup notes, player pools, series data |
 | `js/engine.js` | Draft rules and scoring, pure functions |
 | `js/app.js` | Interface |
 | `test/engine.test.js` | Rule tests |
 | `tools/replay.js` | Replay against Cloud9 vs Karmine Corp, Worlds 2026 Play-In |
+| `tools/analyze.py` | Data check, first-pick table, repeat-ban backtest (aggregates only) |
+| `tools/extract.py` | Extract draft rows from GRID feeds, output kept outside the repo |
 
 ## Known limits
 
@@ -60,6 +65,6 @@ Picks and bans come from the public record at gol.gg. GRID hackathon data must n
 
 ## How this was built
 
-The first prototype was written with Claude. The repeat-ban feature, flex-role fix, full 173-champion list and tests were then built and checked in WebStorm 2026.3.2, including headless project inspection.
+The first prototype was written with Claude. Development continued with the Muse AI agent: the repeat-ban feature, flex-role fix, full 173-champion list and tests were built by the agent, and the project was opened and inspected in WebStorm 2026.3.2 (headless inspection, clean).
 
 Fan-made. Not affiliated with or endorsed by Riot Games, Cloud9, Karmine Corp, GRID or JetBrains.

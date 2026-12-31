@@ -57,7 +57,9 @@ table{width:100%;border-collapse:collapse}th,td{text-align:start;padding:9px 8px
 td.miss{color:var(--red);font-weight:600}
 @media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
 </style>
-<main class="wrap"><div class="cols">
+<main class="wrap">
+  <section aria-labelledby="hh"><h2 id="hh"></h2><p class="note" id="hs"></p><div id="habits"></div></section>
+<div class="cols">
   <section aria-labelledby="bh"><div class="head"><h2 id="bh"></h2>
       <div class="seg"><button id="back">Back</button><button id="next">Next real move</button><button id="clear">Clear game</button></div></div>
     <div class="board" id="board"></div><p class="note" id="stage"></p></section>
@@ -86,7 +88,6 @@ details p{max-width:70ch;margin-bottom:12px}
 @media(max-width:560px){.pools{grid-template-columns:minmax(0,1fr)}}
 </style>
 <div class="cols lower">
-  <section aria-labelledby="hh"><h2 id="hh"></h2><p class="note" id="hs"></p><div id="habits"></div></section>
   <section aria-labelledby="fh"><h2 id="fh"></h2><div id="left"></div></section>
 </div>
 <section class="lower" aria-labelledby="oh"><h2 id="oh">Player comfort picks</h2>

@@ -1,5 +1,6 @@
 // Draft engine: pure functions, no DOM, so every rule can be tested.
 import { CHAMPS, COUNTERS, DEFAULT_PATCH, MID_TYPES, ROLES, SERIES, TEAMS } from './data.js';
+import { PRO_BANS, PRO_GAMES, PRO_PICKS } from './pro-picks.js';
 
 // F = team with first pick, S = the other team. Standard 20-step tournament draft.
 export const ORDER = ('F.b S.b F.b S.b F.b S.b F.p S.p S.p F.p F.p S.p ' +
@@ -58,7 +59,7 @@ export function assignRoles(picks, strict = false) {
   return out;
 }
 
-export function readState({ games, g, pools }) {
+export function readState({ games, g, pools, you }) {
   const game = games[g], actions = game.actions, step = actions.length;
   const locked = lockedBefore(games, g);
   const gone = new Set([...Object.keys(locked), ...actions.map(a => a.champ).filter(Boolean)]);
@@ -66,7 +67,7 @@ export function readState({ games, g, pools }) {
   actions.forEach(a => (a.type === 'pick' ? picks : bans)[a.team].push(a));
   const roles = { C9: assignRoles(picks.C9) || {}, KC: assignRoles(picks.KC) || {} };
   const openRoles = t => ROLES.filter(r => !Object.values(roles[t]).includes(r));
-  return { game, actions, step, done: step >= ORDER.length, locked, gone, picks, bans, roles, openRoles, pools,
+  return { game, actions, step, done: step >= ORDER.length, locked, gone, picks, bans, roles, openRoles, pools, you, games, g,
     turn: step < ORDER.length ? { team: teamAt(game.first, step), type: ORDER[step].type } : null };
 }
 
@@ -125,8 +126,8 @@ export function scorePick(st, team, champ) {
   const p = plan(st, team), late = (mine.length + 1) / 5;
   const enemyLeft = 5 - theirs.length;
 
-  // Early picks are about patch priority, late picks about answers and holes.
-  add(c.prio * (2 - 0.25 * mine.length), `Priority ${c.prio} of 3 on this patch`);
+  const picked = PRO_PICKS[champ]?.[role] || 0;
+  why.push({ pts: picked, text: `Picked ${picked}x as ${role} in the last ${PRO_GAMES} LEC and LCS games` });
   if (inPool(st, team, champ, role)) add(3, `Comfort pick for the ${role} player`);
 
   theirs.forEach(t => {
@@ -168,7 +169,11 @@ export function scoreBan(st, team, champ) {
   const role = roleFor(st, enemy, champ);
   if (st.gone.has(champ) || !role) return null; // never waste a ban on a filled role
   const why = [], add = (pts, text) => { if (pts) why.push({ pts, text }); };
-  add(c.prio * 1.2, `Priority ${c.prio} of 3 on this patch`);
+  const bans = PRO_BANS[champ] || [0, 0];
+  const banCount = st.step <= 5 ? bans[0] : bans[0] + bans[1];
+  const picked = PRO_PICKS[champ]?.[role] || 0;
+  why.push({ pts: banCount, text: `Banned ${banCount}x${st.step <= 5 ? ' early' : ''} in the last ${PRO_GAMES} LEC and LCS games` });
+  why.push({ pts: picked, text: `Picked ${picked}x as ${role} in the last ${PRO_GAMES} LEC and LCS games` });
   st.picks[team].forEach(p => {
     const hit = (COUNTERS[p.champ] || []).find(x => x.by === champ);
     if (hit) add(3 * SRC_WEIGHT[hit.src], `Protects your ${p.champ}`);
@@ -189,8 +194,28 @@ function finish(champ, role, why) {
 export function rank(st) {
   if (st.done) return [];
   const f = st.turn.type === 'pick' ? scorePick : scoreBan;
-  return Object.keys(CHAMPS).map(n => f(st, st.turn.team, n)).filter(Boolean)
+  const normal = Object.keys(CHAMPS).map(n => f(st, st.turn.team, n)).filter(Boolean)
     .sort((a, b) => b.score - a.score || a.champ.localeCompare(b.champ));
+  if (st.turn.type !== 'ban' || st.step > 5 || !st.you || st.turn.team === st.you) return normal;
+
+  const repeats = repeatBans(st.games, st.g, st.turn.team, st.locked, 5,
+    st.patch?.bans?.length ? st.patch.bans : undefined);
+  const byName = new Map(normal.map(row => [row.champ, row]));
+  const guesses = repeats.rows
+    .map((row, i) => ({ ...row, guess: i + 1, ranked: byName.get(row.champ) }))
+    .filter(row => row.ranked)
+    .map(row => {
+      const text = row.used
+        ? `Banned early in ${row.used} of ${row.of} games of this series`
+        : 'On the patch ban list';
+      return {
+        ...row.ranked,
+        guess: row.guess,
+        why: [{ pts: 0, guess: row.guess, text }, ...row.ranked.why],
+      };
+    });
+  const guessed = new Set(guesses.map(row => row.champ));
+  return [...guesses, ...normal.filter(row => !guessed.has(row.champ))];
 }
 
 // One call, never a list. The gap to second place says how firm it is.
@@ -198,7 +223,7 @@ export function decide(st) {
   const list = rank(st);
   if (!list.length) return null;
   const gap = list.length > 1 ? list[0].score - list[1].score : 9;
-  return { ...list[0], gap, firm: gap >= 1 ? 'Clear call' : gap >= 0.4 ? 'Lean' : 'Coin flip', next: list.slice(1, 4) };
+  return { ...list[0], gap, firm: gap >= 5 ? 'Clear call' : gap >= 2 ? 'Lean' : 'Coin flip', next: list.slice(1, 4) };
 }
 
 // Holes the enemy can still use against you.

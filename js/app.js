@@ -59,10 +59,12 @@ function draw() {
   // The call
   if (call) {
     const t = st.turn, mine = t.team === you, n = st[t.type === 'pick' ? 'picks' : 'bans'][t.team].length + 1;
-    $('turn').textContent = `${raw(t.team)}, ${t.type} ${n} of 5${mine ? '' : ': their most dangerous move'}`;
+    $('turn').textContent = `${raw(t.team)}, ${t.type} ${n} of 5${mine ? '' : ': their most likely move'}`;
     $('big').textContent = `${mine ? cap(t.type) : 'Expect'} ${call.champ}`;
-    $('firm').textContent = `${cap(call.role)}. ${call.firm}, ${call.gap.toFixed(1)} points ahead of ${call.next[0]?.champ ?? 'nothing else'}.`;
-    $('why').innerHTML = call.why.slice(0, 5).map(w => `<li class="${w.pts < 0 ? 'neg' : ''}"><b>${w.pts === 0 ? '0' : `${w.pts > 0 ? '+' : '−'}${Math.abs(w.pts).toFixed(1)}`}</b><span>${esc(w.text)}</span></li>`).join('');
+    $('firm').textContent = call.guess
+      ? `${cap(call.role)}. Guess ${call.guess} of 5 on the repeat-ban list.`
+      : `${cap(call.role)}. ${call.firm}, ${call.gap.toFixed(1)} points ahead of ${call.next[0]?.champ ?? 'nothing else'}.`;
+    $('why').innerHTML = call.why.slice(0, 5).map(w => `<li class="${w.pts < 0 ? 'neg' : ''}"><b>${w.guess ? `#${w.guess}` : w.pts === 0 ? '0' : `${w.pts > 0 ? '+' : '−'}${Math.abs(w.pts).toFixed(1)}`}</b><span>${esc(w.text)}</span></li>`).join('');
     const skip = t.type === 'ban' ? '<button data-skip="1">Skip ban</button>' : '';
     $('acts').innerHTML = [call, ...call.next].map((c, i) => `<button class="${i ? '' : 'go'}" data-c="${c.champ}">${i ? c.champ : `Lock in ${c.champ}`}</button>`).join('') + skip;
   } else {
@@ -108,11 +110,12 @@ function draw() {
   $('plan').innerHTML = rows.map(([n, f]) => `<tr><td>${n}</td>${f(P[you])}${f(P[them])}</tr>`).join('') + `<tr><td>Answers still open against them</td>${holes(you)}${holes(them)}</tr>`;
 
   // Champion picker
-  const scored = new Map(rank(st).map(x => [x.champ, x])), q = S.q.trim().toLowerCase();
+  const ranked = rank(st), scored = new Map(ranked.map(x => [x.champ, x]));
+  const order = new Map(ranked.map((x, i) => [x.champ, i])), q = S.q.trim().toLowerCase();
   const list = Object.values(CHAMPS).filter(c => (S.role === 'all' || c.roles.includes(S.role)) && c.name.toLowerCase().includes(q))
-    .sort((a, b) => (scored.get(b.name)?.score ?? -99) - (scored.get(a.name)?.score ?? -99) || a.name.localeCompare(b.name));
+    .sort((a, b) => (order.get(a.name) ?? Infinity) - (order.get(b.name) ?? Infinity) || a.name.localeCompare(b.name));
   $('grid').innerHTML = list.map(c => { const x = scored.get(c.name);
-    const why = x ? x.score.toFixed(1) : unavailableReason(st, st.turn?.team ?? you, c.name);
+    const why = x ? x.guess ? `#${x.guess}` : x.score.toFixed(1) : unavailableReason(st, st.turn?.team ?? you, c.name);
     const blocked = st.done || st.gone.has(c.name);
     return `<button data-c="${c.name}" ${blocked ? 'disabled' : ''}>${c.name}<span>${why}</span></button>`; }).join('') || '<p>No champion matches.</p>';
 
@@ -261,7 +264,8 @@ function drawGamePlan(st, you, them) {
     <td>${r.picked ? `${r.picked.champ} <span class="${r.picked.fits ? 'fits' : 'nofit'}">${r.picked.fits ? 'fits' : 'does not fit'}</span>` : '—'}</td>
     <td>${r.suggestions.join(', ') || '—'}</td></tr>`).join('')
     : '<tr><td colspan="4">No plan chosen. Pick Dive or Late game to see what each role needs.</td></tr>';
-  $('gp-note').textContent = MID_TYPE_NOTES[S.midType] || '';
+  $('gp-note').textContent = [MID_TYPE_NOTES[S.midType],
+    'Ordered by how often pros picked them in that role in the last 60 LEC and LCS games.'].filter(Boolean).join(' ');
 
   const m = mapSquares();
   $('gp-map').innerHTML = mapSvg(m);

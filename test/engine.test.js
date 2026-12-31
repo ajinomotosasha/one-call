@@ -174,8 +174,11 @@ test('game plan: No plan leaves decide and repeatBans exactly as before', () => 
 });
 
 test('flip mirrors squares between the two bases', () => {
-  assert.equal(flip('F1'), 'C8');
-  assert.equal(flip('H3'), 'A6');
+  assert.equal(flip('F1'), 'H3'); // bot stays bot
+  assert.equal(flip('A6'), 'C8'); // top stays top
+  assert.equal(flip('D4'), 'E5'); // mid stays mid
+  assert.equal(flip('C6'), 'C6'); // Baron does not move
+  assert.equal(flip('F3'), 'F3'); // Dragon does not move
   assert.equal(flip('A1'), 'H8');
   for (const c of 'ABCDEFGH') for (let r = 1; r <= 8; r++)
     assert.equal(flip(flip(c + r)), c + r);

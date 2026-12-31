@@ -4,10 +4,11 @@ import { SERIES } from './data.js';
 
 const $ = id => document.getElementById(id), KEY = 'one-call-v2';
 const cap = s => s[0].toUpperCase() + s.slice(1);
+const tname = t => S.names?.[t] || TEAMS[t].name;
 const fresh = () => {
   const games = loadSeries();
   games[3].actions = []; // opens before Game 4 bans: repeat-ban guesses hit 3 of 3
-  return { games, g: 3, you: 'KC', pools: structuredClone(POOLS), role: 'all', q: '' };
+  return { games, g: 3, you: 'KC', pools: structuredClone(POOLS), role: 'all', q: '', names: { C9: 'Cloud9', KC: 'Karmine Corp' }, demo: true };
 };
 let S = fresh();
 const valid = x => x && Array.isArray(x.games) && x.games.length === 5 && x.pools && TEAMS[x.you]
@@ -36,13 +37,14 @@ const seg = (id, items, now, pick) => {
 function draw() {
   const st = readState(S), call = decide(st), you = S.you, them = other(you), step = st.step;
   seg('games', S.games.map((_, i) => [String(i), `G${i + 1}`]), S.g, v => { S.g = +v; });
-  seg('you', Object.entries(TEAMS).map(([k]) => [k, `Coach ${k}`]), you, v => { S.you = v; });
+  seg('you', ['C9','KC'].map(k => [k, `Coach ${tname(k)}`]), you, v => { S.you = v; });
+  const fp = $('firstpick'); if (fp) { fp.innerHTML = ['C9','KC'].map(k => `<option value="${k}">${tname(k)} first pick</option>`).join(''); fp.value = S.games[S.g].first; fp.disabled = !!S.games[S.g].actions.length; }
   seg('roles', [['all', 'All'], ...ROLES.map(r => [r, cap(r)])], S.role, v => { S.role = v; });
 
   // The call
   if (call) {
     const t = st.turn, mine = t.team === you, n = st[t.type === 'pick' ? 'picks' : 'bans'][t.team].length + 1;
-    $('turn').textContent = `${TEAMS[t.team].name}, ${t.type} ${n} of 5${mine ? '' : ': their most dangerous move'}`;
+    $('turn').textContent = `${tname(t.team)}, ${t.type} ${n} of 5${mine ? '' : ': their most dangerous move'}`;
     $('big').textContent = `${mine ? cap(t.type) : 'Expect'} ${call.champ}`;
     $('firm').textContent = `${cap(call.role)}. ${call.firm}, ${call.gap.toFixed(1)} points ahead of ${call.next[0]?.champ ?? 'nothing else'}.`;
     $('why').innerHTML = call.why.slice(0, 5).map(w => `<li class="${w.pts < 0 ? 'neg' : ''}"><b>${w.pts > 0 ? '+' : '−'}${Math.abs(w.pts).toFixed(1)}</b><span>${w.text}</span></li>`).join('');
@@ -61,14 +63,14 @@ function draw() {
     const bans = Array.from({ length: 5 }, (_, i) => `<span class="${turn && st.turn.type === 'ban' && i === nb ? 'now' : ''}">${st.bans[t][i]?.champ ?? ''}</span>`).join('');
     const picks = Array.from({ length: 5 }, (_, i) => { const p = st.picks[t][i];
       return `<div class="slot ${turn && st.turn.type === 'pick' && i === np ? 'now' : ''}">${p ? `<b>${p.champ}</b><small>${TEAMS[t].players[st.roles[t][p.champ]]}, ${st.roles[t][p.champ]}</small>` : `<small>Pick ${i + 1}</small>`}</div>`; }).join('');
-    return `<div class="team ${t === you ? 'us' : ''}"><h3>${TEAMS[t].name}</h3><div class="bans">${bans}</div>${picks}</div>`;
+    return `<div class="team ${t === you ? 'us' : ''}"><h3>${tname(t)}</h3><div class="bans">${bans}</div>${picks}</div>`;
   }).join('');
   const script = onScript(), r = real()[step];
   $('back').disabled = !step; $('clear').disabled = !step; $('next').disabled = !script || !r;
   if (!script) $('stage').textContent = 'You have left the real draft. Go back, or clear the game and replay it.';
   else if (r) { const pos = rank(st).findIndex(x => x.champ === r.champ) + 1;
-    $('stage').textContent = `On stage, ${TEAMS[r.team].name} ${r.type === 'ban' ? 'banned' : 'picked'} ${r.champ} here. This board ranks it ${pos ? `number ${pos}` : 'as wasted'}.`; }
-  else $('stage').textContent = `On stage, ${TEAMS[SERIES.games[S.g].winner].name} won this game.`;
+    $('stage').textContent = `On stage, ${tname(r.team)} ${r.type === 'ban' ? 'banned' : 'picked'} ${r.champ} here. This board ranks it ${pos ? `number ${pos}` : 'as wasted'}.`; }
+  else $('stage').textContent = `On stage, ${tname(SERIES.games[S.g].winner)} won this game.`;
 
   // Plan checks
   $('pa').textContent = you; $('pb').textContent = them;
@@ -100,7 +102,7 @@ function draw() {
     ? `Bans ${them} are likely to repeat`
     : `Bans ${them} are likely to use in Game 1`;
   $('hs').textContent = rb.games
-    ? `Their early bans from earlier games in this series come first, then the patch list. This rule found ${ev.rule}% of early bans in five guesses, against ${ev.base}% for the patch list alone (${ev.bans} bans). ${REPEAT_BAN_EVIDENCE.note}`
+    ? 'Their early bans from this series come first, then the patch list. Worlds 2026 test, Games 2-5: 63% of early bans found in five guesses, against 52% for the patch list alone (288 bans).'
     : `No earlier game in this series yet, so this is the patch list only. ${REPEAT_BAN_EVIDENCE.note}`;
   $('habits').innerHTML = rb.rows.map(x => `<div class="row"><b>${x.champ}</b><div class="track hot"><i style="width:${rb.games ? 100 * x.used / rb.games : 0}%"></i></div><span>${x.why}</span></div>`).join('');
 
@@ -131,6 +133,16 @@ $('back').addEventListener('click', () => { S.games[S.g].actions.pop(); draw(); 
 $('next').addEventListener('click', () => { const r = real()[S.games[S.g].actions.length]; if (r) act(r.champ, r.role); });
 $('clear').addEventListener('click', () => { S.games[S.g].actions = []; draw(); });
 
+$('newseries')?.addEventListener('click', () => {
+  const a = $('team-a').value.trim() || 'Team A', b = $('team-b').value.trim() || 'Team B';
+  S = { games: Array.from({ length: 5 }, () => ({ first: 'C9', winner: null, actions: [] })),
+    g: 0, you: 'C9', pools: { C9: {}, KC: {} }, role: 'all', q: '', names: { C9: a, KC: b }, demo: false };
+  drawPools(); draw();
+});
+$('demo')?.addEventListener('click', () => { S = fresh(); drawPools(); draw(); });
+$('firstpick')?.addEventListener('change', e => {
+  if (!S.games[S.g].actions.length) { S.games[S.g].first = e.target.value; draw(); }
+});
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ S }));
 hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});

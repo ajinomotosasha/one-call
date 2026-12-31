@@ -150,7 +150,7 @@ test('buff label does not change repeatBans order', () => {
 
 import { DEFAULT_PATCH, MID_TYPES } from '../js/data.js';
 import { LEAGUE, TEAM_REFERENCE } from '../js/map-reference.js';
-import { effectivePatch, flip, gamePlan } from '../js/engine.js';
+import { effectivePatch, flip, gamePlan, ROLE_TYPES } from '../js/engine.js';
 
 test('game plan: No plan leaves decide and repeatBans exactly as before', () => {
   const games = loadSeries();
@@ -171,6 +171,42 @@ test('game plan: No plan leaves decide and repeatBans exactly as before', () => 
   }
   const mid = gamePlan(st, 'KC', 'late', 'poke').find(r => r.role === 'mid');
   for (const n of mid.suggestions) assert.ok(MID_TYPES.poke.champs.includes(n), n);
+});
+
+test('role-type catalogs contain champions that can play their declared role', () => {
+  for (const [role, types] of Object.entries(ROLE_TYPES)) {
+    assert.ok(Object.keys(types).length > 0, role);
+    for (const [type, info] of Object.entries(types)) {
+      assert.ok(info.champs.length > 0, `${role} ${type}`);
+      for (const name of info.champs) {
+        assert.ok(CHAMPS[name], name);
+        assert.ok(CHAMPS[name].roles.includes(role), `${name} is not a ${role}`);
+      }
+    }
+  }
+});
+
+test('game plan role-type selections constrain suggestions for every role', () => {
+  const games = Array.from({ length: 5 }, () => ({ first: 'C9', winner: null, actions: [] }));
+  const st = readState({ games, g: 0, pools: NO_POOLS });
+  for (const [role, types] of Object.entries(ROLE_TYPES)) for (const [type, info] of Object.entries(types)) {
+    const row = gamePlan(st, 'KC', 'late', 'any', { [role]: type }).find(x => x.role === role);
+    assert.ok(row, `${role} ${type} row`);
+    assert.ok(row.suggestions.length > 0, `${role} ${type} suggestions`);
+    for (const name of row.suggestions) assert.ok(info.champs.includes(name), `${role} ${type}: ${name}`);
+  }
+});
+
+test('game plan role-type selection reports whether the picked champion matches', () => {
+  const games = Array.from({ length: 5 }, () => ({ first: 'C9', winner: null, actions: [] }));
+  const st = readState({ games, g: 0, pools: NO_POOLS });
+  st.picks.KC.push({ team: 'KC', type: 'pick', champ: 'Ambessa', role: 'top' });
+  st.roles.KC.Ambessa = 'top';
+  st.gone.add('Ambessa');
+
+  const top = type => gamePlan(st, 'KC', 'late', 'any', { top: type }).find(x => x.role === 'top');
+  assert.equal(top('dive').picked.fits, true);
+  assert.equal(top('late').picked.fits, false);
 });
 
 test('flip mirrors squares between the two bases', () => {

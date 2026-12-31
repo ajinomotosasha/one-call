@@ -221,7 +221,9 @@ export function repeatBans(games, g, team, locked = {}, size = 5) {
     if (a.team === team && a.type === 'ban') used[a.champ] = (used[a.champ] || 0) + 1;
   }));
   const gone = new Set(Object.keys(locked));
-  const names = Object.keys(CHAMPS).filter(n => !gone.has(n));
+  // Only series memory and the patch list may be suggested. When both run
+  // out, show fewer than five names instead of inventing filler.
+  const names = Object.keys(CHAMPS).filter(n => !gone.has(n) && (used[n] || PATCH_BAN_LIST.includes(n)));
   const ranked = names.sort((a, b) =>
     (used[b] || 0) - (used[a] || 0) || patchRank(b) - patchRank(a) || a.localeCompare(b));
   return {

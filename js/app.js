@@ -6,8 +6,8 @@ const $ = id => document.getElementById(id), KEY = 'one-call-v1';
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const fresh = () => {
   const games = loadSeries();
-  games[4].actions = games[4].actions.slice(0, 11); // opens mid-draft: Game 5, Cloud9 third pick
-  return { games, g: 4, you: 'C9', pools: structuredClone(POOLS), role: 'all', q: '' };
+  games[3].actions = []; // opens before Game 4 bans: repeat-ban guesses hit 3 of 3
+  return { games, g: 3, you: 'KC', pools: structuredClone(POOLS), role: 'all', q: '' };
 };
 let S = fresh();
 const valid = x => x && Array.isArray(x.games) && x.games.length === 5 && x.pools && TEAMS[x.you]

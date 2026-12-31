@@ -281,6 +281,35 @@ export function effectivePatch(patch, demo, fallback = DEFAULT_PATCH) {
 export const midTypesOf = champ =>
   Object.entries(MID_TYPES).filter(([, t]) => t.champs.includes(champ)).map(([k]) => k);
 
+const championsWith = (role, predicate) => Object.values(CHAMPS)
+  .filter(champ => champ.roles.includes(role) && predicate(champ))
+  .map(champ => champ.name);
+const roleType = (role, label, predicate) => ({ label, champs: championsWith(role, predicate) });
+const tagged = (champ, tag) => champ.tags.includes(tag);
+
+export const ROLE_TYPES = {
+  top: {
+    tank: roleType('top', 'Tank', c => tagged(c, 'tank')),
+    dive: roleType('top', 'Dive', c => tagged(c, 'dive')),
+    late: roleType('top', 'Late carry', c => c.peak === 3 && !tagged(c, 'tank')),
+  },
+  jungle: {
+    engage: roleType('jungle', 'Engage', c => tagged(c, 'dive') && tagged(c, 'engage')),
+    tank: roleType('jungle', 'Tank', c => tagged(c, 'tank')),
+    late: roleType('jungle', 'Late carry', c => c.peak === 3 && !tagged(c, 'tank')),
+  },
+  bot: {
+    core: roleType('bot', 'Late core', c => tagged(c, 'core') && c.peak === 3),
+    poke: roleType('bot', 'Poke', c => tagged(c, 'poke')),
+    dive: roleType('bot', 'Dive', c => tagged(c, 'dive')),
+  },
+  support: {
+    engage: roleType('support', 'Engage', c => tagged(c, 'engage') && tagged(c, 'front')),
+    peel: roleType('support', 'Peel', c => tagged(c, 'peel')),
+    pick: roleType('support', 'Pick', c => tagged(c, 'pick')),
+  },
+};
+
 export const MID_TYPE_NOTES = {
   sacrifice: 'Needs a second carry to finish the fight.',
   long: 'Needs a frontline and peel.',
@@ -311,14 +340,16 @@ const PLAN_NEEDS = {
   },
 };
 
-export function gamePlan(st, team, planName, midType = 'any') {
+export function gamePlan(st, team, planName, midType = 'any', roleTypes = {}) {
   const needs = PLAN_NEEDS[planName];
   if (!needs) return [];
   return ROLES.map(role => {
     const need = needs[role];
     const pickedName = st.picks[team].map(p => p.champ).find(n => st.roles[team][n] === role) || null;
-    const fits = n => role === 'mid' && midType !== 'any'
-      ? MID_TYPES[midType]?.champs.includes(n) ?? false
+    const type = roleTypes?.[role] ?? (role === 'mid' ? midType : 'any');
+    const types = role === 'mid' ? MID_TYPES : ROLE_TYPES[role];
+    const fits = n => type !== 'any'
+      ? types[type]?.champs.includes(n) ?? false
       : need.fits(n);
     const suggestions = Object.keys(CHAMPS)
       .filter(n => CHAMPS[n].roles.includes(role) && !st.gone.has(n) && fits(n))

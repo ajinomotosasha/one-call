@@ -1,6 +1,6 @@
 import { CHAMPS, MID_TYPES, POOLS, ROLES, TEAMS } from './data.js';
 import { LEAGUE, TEAM_REFERENCE } from './map-reference.js';
-import { MAP_DEFAULTS, MID_TYPE_NOTES, ORDER, REPEAT_BAN_EVIDENCE, decide, effectivePatch, exposed, flip, gamePlan, habits, loadSeries, other, plan, poolLeft, rank, readState, realActions, repeatBans, unavailableReason } from './engine.js';
+import { MAP_DEFAULTS, MID_TYPE_NOTES, ORDER, REPEAT_BAN_EVIDENCE, ROLE_TYPES, decide, effectivePatch, exposed, flip, gamePlan, habits, loadSeries, other, plan, poolLeft, rank, readState, realActions, repeatBans, unavailableReason } from './engine.js';
 import { SERIES } from './data.js';
 
 const $ = id => document.getElementById(id), KEY = 'one-call-v6';
@@ -11,7 +11,7 @@ const tname = t => esc(raw(t));
 const fresh = () => {
   const games = loadSeries();
   games[3].actions = []; // opens before Game 4 bans: repeat-ban guesses hit 3 of 3
-  return { games, g: 3, you: 'KC', pools: structuredClone(POOLS), role: 'all', q: '', names: { C9: 'Cloud9', KC: 'Karmine Corp' }, demo: true, plan: 'none', midType: 'any', side: 'blue' };
+  return { games, g: 3, you: 'KC', pools: structuredClone(POOLS), role: 'all', q: '', names: { C9: 'Cloud9', KC: 'Karmine Corp' }, demo: true, plan: 'none', midType: 'any', roleTypes: {}, side: 'blue' };
 };
 let S = fresh();
 const valid = x => x && Array.isArray(x.games) && x.games.length === 5 && x.pools && TEAMS[x.you]
@@ -148,7 +148,7 @@ $('clear').addEventListener('click', () => { S.games[S.g].actions = []; draw(); 
 $('newseries')?.addEventListener('click', () => {
   const a = $('team-a').value.trim() || 'Team A', b = $('team-b').value.trim() || 'Team B';
   S = { games: Array.from({ length: 5 }, () => ({ first: 'C9', winner: null, actions: [] })),
-    g: 0, you: 'C9', pools: { C9: {}, KC: {} }, role: 'all', q: '', names: { C9: a, KC: b }, demo: false, plan: 'none', midType: 'any', side: 'blue' };
+    g: 0, you: 'C9', pools: { C9: {}, KC: {} }, role: 'all', q: '', names: { C9: a, KC: b }, demo: false, plan: 'none', midType: 'any', roleTypes: {}, side: 'blue' };
   drawPools(); fillPatchInputs(); draw();
 });
 $('demo')?.addEventListener('click', () => { S = fresh(); drawPools(); fillPatchInputs(); draw(); });
@@ -216,6 +216,7 @@ function mapSvg(m) {
 }
 function drawGamePlan(st, you, them) {
   S.plan ??= 'none'; S.midType ??= 'any'; S.side ??= 'blue';
+  S.roleTypes ??= {};
   $('gp-plan').value = S.plan; $('gp-side').value = S.side;
   for (const [id, saved, key] of [['gp-us', S.refUs, you], ['gp-them', S.refThem, them]]) {
     const sel = $(id);
@@ -223,12 +224,13 @@ function drawGamePlan(st, you, them) {
       Object.keys(TEAM_REFERENCE).map(n => `<option>${esc(n)}</option>`).join('');
     sel.value = refTeam(saved, key) || '';
   }
-  const rows = gamePlan(st, you, S.plan, S.midType);
+  const rows = gamePlan(st, you, S.plan, S.midType, S.roleTypes);
+  const selectedType = role => S.roleTypes[role] ?? (role === 'mid' ? S.midType : 'any');
   $('gp-rows').innerHTML = rows.length ? rows.map(r => `<tr>
-    <td>${cap(r.role)}${r.role === 'mid' ? `<br><label>Mid type <select id="gp-mid" aria-label="Mid type">
+    <td>${cap(r.role)}<br><label>${cap(r.role)} type <select data-role-type="${r.role}" aria-label="${cap(r.role)} type">
       <option value="any">Any that fits the plan</option>
-      ${Object.entries(MID_TYPES).map(([k, t]) => `<option value="${k}"${S.midType === k ? ' selected' : ''}>${t.label}</option>`).join('')}
-      </select></label>` : ''}</td>
+      ${Object.entries(r.role === 'mid' ? MID_TYPES : ROLE_TYPES[r.role]).map(([k, t]) => `<option value="${k}"${selectedType(r.role) === k ? ' selected' : ''}>${t.label}</option>`).join('')}
+      </select></label></td>
     <td>${r.task}</td>
     <td>${r.picked ? `${r.picked.champ} <span class="${r.picked.fits ? 'fits' : 'nofit'}">${r.picked.fits ? 'fits' : 'does not fit'}</span>` : '—'}</td>
     <td>${r.suggestions.join(', ') || '—'}</td></tr>`).join('')
@@ -261,7 +263,13 @@ $('gp-plan')?.addEventListener('change', e => { S.plan = e.target.value; squares
 $('gp-side')?.addEventListener('change', e => { S.side = e.target.value; squaresShownFor = null; draw(); });
 $('gp-us')?.addEventListener('change', e => { S.refUs = e.target.value; draw(); });
 $('gp-them')?.addEventListener('change', e => { S.refThem = e.target.value; draw(); });
-$('gp-rows')?.addEventListener('change', e => { if (e.target.id === 'gp-mid') { S.midType = e.target.value; draw(); } });
+$('gp-rows')?.addEventListener('change', e => {
+  const role = e.target.dataset.roleType;
+  if (!role) return;
+  if (role === 'mid') S.midType = e.target.value;
+  else S.roleTypes[role] = e.target.value;
+  draw();
+});
 $('gp-apply')?.addEventListener('click', () => {
   const parse = v => v.split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
   const main = parse($('gp-main').value), wards = parse($('gp-wards').value), obj = parse($('gp-obj').value);

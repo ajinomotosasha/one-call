@@ -1,6 +1,6 @@
 import { CHAMPS, MID_TYPES, POOLS, ROLES, TEAMS } from './data.js';
 import { LEAGUE, TEAM_REFERENCE } from './map-reference.js';
-import { MAP_DEFAULTS, MID_TYPE_NOTES, ORDER, REPEAT_BAN_EVIDENCE, ROLE_TYPES, decide, effectivePatch, exposed, flip, gamePlan, habits, loadSeries, other, plan, poolLeft, rank, readState, realActions, repeatBans, unavailableReason } from './engine.js';
+import { MAP_DEFAULTS, MID_TYPE_NOTES, ORDER, REPEAT_BAN_EVIDENCE, ROLE_TYPES, decide, effectivePatch, exposed, flip, gamePlan, habits, loadSeries, other, plan, poolLeft, rank, readState, realActions, repeatBans, seriesBrief, unavailableReason } from './engine.js';
 import { SERIES } from './data.js';
 
 const $ = id => document.getElementById(id), KEY = 'one-call-v6';
@@ -15,7 +15,7 @@ const fresh = () => {
 };
 let S = fresh();
 const valid = x => x && Array.isArray(x.games) && x.games.length === 5 && x.pools && TEAMS[x.you]
-  && x.games.every(m => Array.isArray(m.actions) && m.actions.every(a => CHAMPS[a.champ]));
+  && x.games.every(m => Array.isArray(m.actions) && m.actions.every(a => a && (a.champ === null ? a.type === 'ban' : CHAMPS[a.champ])));
 const boot = data => {
   let saved = data && data.S;
   if (!saved) try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { /* storage may be blocked */ }
@@ -57,7 +57,8 @@ function draw() {
     $('big').textContent = `${mine ? cap(t.type) : 'Expect'} ${call.champ}`;
     $('firm').textContent = `${cap(call.role)}. ${call.firm}, ${call.gap.toFixed(1)} points ahead of ${call.next[0]?.champ ?? 'nothing else'}.`;
     $('why').innerHTML = call.why.slice(0, 5).map(w => `<li class="${w.pts < 0 ? 'neg' : ''}"><b>${w.pts === 0 ? '0' : `${w.pts > 0 ? '+' : '−'}${Math.abs(w.pts).toFixed(1)}`}</b><span>${esc(w.text)}</span></li>`).join('');
-    $('acts').innerHTML = [call, ...call.next].map((c, i) => `<button class="${i ? '' : 'go'}" data-c="${c.champ}">${i ? c.champ : `Lock in ${c.champ}`}</button>`).join('');
+    const skip = t.type === 'ban' ? '<button data-skip="1">Skip ban</button>' : '';
+    $('acts').innerHTML = [call, ...call.next].map((c, i) => `<button class="${i ? '' : 'go'}" data-c="${c.champ}">${i ? c.champ : `Lock in ${c.champ}`}</button>`).join('') + skip;
   } else {
     $('turn').textContent = `Game ${S.g + 1} draft complete`;
     $('big').textContent = 'Draft done';
@@ -69,7 +70,10 @@ function draw() {
   $('bh').textContent = `Game ${S.g + 1}, step ${Math.min(step + 1, 20)} of 20`;
   $('board').innerHTML = [you, them].map(t => {
     const turn = st.turn?.team === t, nb = st.bans[t].length, np = st.picks[t].length;
-    const bans = Array.from({ length: 5 }, (_, i) => `<span class="${turn && st.turn.type === 'ban' && i === nb ? 'now' : ''}">${st.bans[t][i]?.champ ?? ''}</span>`).join('');
+    const bans = Array.from({ length: 5 }, (_, i) => {
+      const ban = st.bans[t][i], skipped = ban?.champ === null;
+      return `<span class="${turn && st.turn.type === 'ban' && i === nb ? 'now ' : ''}${skipped ? 'skipped' : ''}">${ban ? skipped ? 'No ban' : ban.champ : ''}</span>`;
+    }).join('');
     const picks = Array.from({ length: 5 }, (_, i) => { const p = st.picks[t][i];
       return `<div class="slot ${turn && st.turn.type === 'pick' && i === np ? 'now' : ''}">${p ? `<b>${p.champ}</b><small>${S.demo ? TEAMS[t].players[st.roles[t][p.champ]] + ', ' : ''}${st.roles[t][p.champ]}</small>` : `<small>Pick ${i + 1}</small>`}</div>`; }).join('');
     return `<div class="team ${t === you ? 'us' : ''}"><h3>${tname(t)}</h3><div class="bans">${bans}</div>${picks}</div>`;
@@ -138,8 +142,21 @@ $('pools').addEventListener('change', e => {
   $('perr').textContent = bad.length ? `Not in the champion list: ${bad.join(', ')}` : '';
   draw();
 });
-$('acts').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.go) { S.g++; draw(); } else act(b.dataset.c); });
+$('acts').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.go) { S.g++; draw(); } else if (b.dataset.skip) act(null); else act(b.dataset.c); });
 $('grid').addEventListener('click', e => { const b = e.target.closest('button'); if (b) act(b.dataset.c); });
+$('copy-brief')?.addEventListener('click', async () => {
+  const briefState = { ...S, ...readState(S), patchBans: patch()?.bans };
+  const brief = seriesBrief(briefState, S.you), box = $('brief-text');
+  try {
+    await navigator.clipboard.writeText(brief);
+    $('copy-brief').textContent = 'Copied';
+    $('brief-status').textContent = 'Copied';
+    box.hidden = true;
+  } catch {
+    box.value = brief; box.hidden = false; box.focus(); box.select();
+    $('brief-status').textContent = 'Clipboard unavailable. Copy the text from the read-only box above.';
+  }
+});
 $('q').addEventListener('input', e => { S.q = e.target.value; draw(); });
 $('back').addEventListener('click', () => { S.games[S.g].actions.pop(); draw(); });
 $('next').addEventListener('click', () => { const r = real()[S.games[S.g].actions.length]; if (r) act(r.champ, r.role); });

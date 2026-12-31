@@ -1,5 +1,5 @@
 // Draft engine: pure functions, no DOM, so every rule can be tested.
-import { CHAMPS, COUNTERS, DEFAULT_PATCH, MID_TYPES, ROLES, SERIES } from './data.js';
+import { CHAMPS, COUNTERS, DEFAULT_PATCH, MID_TYPES, ROLES, SERIES, TEAMS } from './data.js';
 
 // F = team with first pick, S = the other team. Standard 20-step tournament draft.
 export const ORDER = ('F.b S.b F.b S.b F.b S.b F.p S.p S.p F.p F.p S.p ' +
@@ -61,7 +61,7 @@ export function assignRoles(picks, strict = false) {
 export function readState({ games, g, pools }) {
   const game = games[g], actions = game.actions, step = actions.length;
   const locked = lockedBefore(games, g);
-  const gone = new Set([...Object.keys(locked), ...actions.map(a => a.champ)]);
+  const gone = new Set([...Object.keys(locked), ...actions.map(a => a.champ).filter(Boolean)]);
   const picks = { C9: [], KC: [] }, bans = { C9: [], KC: [] };
   actions.forEach(a => (a.type === 'pick' ? picks : bans)[a.team].push(a));
   const roles = { C9: assignRoles(picks.C9) || {}, KC: assignRoles(picks.KC) || {} };
@@ -210,7 +210,7 @@ export function exposed(st, team) {
 export function habits(games, g, team) {
   const count = {}, sum = games.slice(0, g).filter(x => x.actions.length === ORDER.length);
   sum.forEach((game, i) => game.actions.forEach((a, k) => {
-    if (a.team !== team || a.type !== 'ban') return;
+    if (!a.champ || a.team !== team || a.type !== 'ban') return;
     const row = (count[a.champ] ||= { champ: a.champ, n: 0, early: 0, last: 0 });
     row.n++; row.last = i + 1; if (k < 6) row.early++;
   }));
@@ -348,6 +348,7 @@ export function gamePlan(st, team, planName, midType = 'any', roleTypes = {}) {
     const pickedName = st.picks[team].map(p => p.champ).find(n => st.roles[team][n] === role) || null;
     const type = roleTypes?.[role] ?? (role === 'mid' ? midType : 'any');
     const types = role === 'mid' ? MID_TYPES : ROLE_TYPES[role];
+    const task = type === 'any' ? need.task : types[type]?.label ?? need.task;
     const fits = n => type !== 'any'
       ? types[type]?.champs.includes(n) ?? false
       : need.fits(n);
@@ -359,10 +360,36 @@ export function gamePlan(st, team, planName, midType = 'any', roleTypes = {}) {
       .slice(0, 3)
       .map(x => x.champ);
     return {
-      role, task: need.task, suggestions,
+      role, task, suggestions,
       picked: pickedName ? { champ: pickedName, fits: fits(pickedName) } : null,
     };
   });
+}
+
+export function seriesBrief(state, you) {
+  const { games, g, plan: planName = 'none' } = state;
+  const them = other(you), locked = lockedBefore(games, g);
+  const bans = repeatBans(games, g, them, locked, 5, state.patchBans?.length ? state.patchBans : undefined);
+  const left = poolLeft(locked);
+  const rows = gamePlan(state, you, planName, state.midType ?? 'any', state.roleTypes ?? {});
+  const teamName = team => state.names?.[team] || TEAMS[team]?.name || team;
+  const lines = [
+    `One Call brief: ${teamName(you)} vs ${teamName(them)}, before Game ${g + 1}`,
+    `First pick: ${teamName(games[g].first)}`,
+    '',
+    `Bans ${teamName(them)} are likely to ${bans.games ? 'repeat' : 'use in Game 1'}:`,
+    ...bans.rows.map((row, i) => `${i + 1}. ${row.champ} (${row.why.toLowerCase()})`),
+    '',
+    `Fearless has locked ${Object.keys(locked).length} champions.`,
+    `Left per role: ${left.map(row => `${row.role} ${row.left}`).join(', ')}.`,
+  ];
+  if (rows.length) {
+    const labels = { dive: 'Dive', late: 'Late game' };
+    lines.push('', `Game plan: ${labels[planName] || planName}`,
+      ...rows.map(row => `${row.role[0].toUpperCase()}${row.role.slice(1)}: ${row.task}. Still pickable: ${row.suggestions.join(', ') || 'None'}`));
+  }
+  lines.push('', 'The ban list was tested on Worlds 2026. Everything else is a reference. Staff and players decide.');
+  return lines.join('\n');
 }
 
 // --- Map squares -----------------------------------------------------------

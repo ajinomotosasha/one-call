@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { CHAMPS, COUNTERS, POOLS, SERIES } from '../js/data.js';
 import { ORDER, realActions, assignRoles, decide, exposed, habits, loadSeries, lockedBefore, rank, readState, repeatBans } from '../js/engine.js';
 
@@ -9,6 +10,18 @@ const at = (g, step, pools = NO_POOLS) => {
   games[g].actions = games[g].actions.slice(0, step);
   return readState({ games, g, pools });
 };
+
+test('objective rates appear in the box and README', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+  const box = html.match(/<section id="gp-window">([\s\S]*?)<\/section>/)?.[1];
+
+  assert.ok(box, 'objective box exists');
+  for (const rate of ['37%', '22%', '13%']) {
+    assert.ok(box.includes(rate), `objective box includes ${rate}`);
+    assert.ok(readme.includes(rate), `README includes ${rate}`);
+  }
+});
 
 test('every name in the counter table and the series exists', () => {
   for (const [name, list] of Object.entries(COUNTERS)) for (const n of [name, ...list.map(x => x.by)]) assert.ok(CHAMPS[n], n);

@@ -51,7 +51,7 @@ test('picks always leave a legal five-role team', () => {
       games[g].actions.push({ team: st.turn.team, type: st.turn.type, champ: call.champ });
     }
     const end = readState({ games, g, pools: NO_POOLS });
-    for (const t of ['C9', 'KC']) assert.equal(new Set(Object.values(assignRoles(end.picks[t]))).size, 5);
+    for (const t of ['C9', 'KC']) assert.equal(new Set(Object.values(assignRoles(end.picks[t], true) || {})).size, 5);
   }
 });
 

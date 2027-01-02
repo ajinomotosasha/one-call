@@ -30,18 +30,19 @@ So Claude compared the scores with real drafts, and Junie replaced them with cou
 
 | Real move among the four names, Worlds 2026 | Starter scores | Pro counts |
 |---|---|---|
-| Picks (930) | 16.9% | 22.7% |
-| Opponent's bans (930) | 15.2% | 44.2% |
+| Picks (930) | 16.9% | 25.9% |
+| Opponent's bans (930) | 15.2% | 46.0% |
 
 We compared several versions on these drafts, so this is a check, not a clean one-time test.
-The first version with pro counts reached 23.7% and 44.3%. In January we corrected the champion roles with match data and replaced our own type labels with Riot's. The numbers dropped a little. We kept the correct data.
+The first version with pro counts reached 23.7% and 44.3%. In January we corrected the champion roles with match data and replaced our own type labels with Riot's. The numbers dropped a little, to 22.7% and 44.2%. We kept the correct data.
+
+Then an AI agent clicked through 20 full drafts and reported strange roles. We checked, and one in ten suggested names only worked if an earlier pick moved to a role that pros rarely play, such as Qiyana in mid. Those names now come last. That is where 25.9% and 46.0% come from.
 
 ## Mistakes we made
 
 - **A wrong map.** Claude's first task file turned the map the wrong way for red side. Top and bottom lane were swapped. A later check found it.
 - **A login that could not work.** Junie ran on a machine without a screen, and its secure connection failed. The fix was to give Junie the machine's own certificates, not to switch the security check off.
 - **Ideas that failed.** First pick, long-term ban habits and player movement did not predict enough. We dropped them and wrote that down in the submission.
-
 - **Bugs that only a finger finds.** Claude's tests passed, but on my phone a box stayed lit after a tap, a ban was skipped by accident because the button sat under my finger, and my own map squares did not go away. I sent screenshots, and Claude fixed each one and added a test for it where it could.
 - **Labels from memory.** Some champion types were Claude's guesses. I asked for official data, so the types now follow Riot's own classes, labels and ratings.
 

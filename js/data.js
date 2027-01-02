@@ -183,6 +183,34 @@ export const CHAMPS = Object.fromEntries(ROWS.trim().split('\n').map(line => {
   return [name, { name, roles: roles.split(','), dmg, tags: tags ? tags.split(',') : [], prio: +prio }];
 }));
 
+// Roles that pros played fewer than 3 times in the 452 LEC and LCS games of 2026, for champions they picked 10 times or more.
+// The coach can still draft them there. A suggestion that needs one goes to the end of the list.
+export const RARE_ROLES = {
+  Rumble: ['jungle', 'mid'],
+  Jayce: ['mid'],
+  Renekton: ['mid'],
+  Jax: ['jungle'],
+  Vayne: ['bot'],
+  Gwen: ['jungle'],
+  Wukong: ['top'],
+  Naafiri: ['mid'],
+  Qiyana: ['mid'],
+  Trundle: ['top'],
+  Nocturne: ['top'],
+  Skarner: ['top'],
+  Pantheon: ['support', 'top'],
+  Cassiopeia: ['bot'],
+  Taliyah: ['jungle'],
+  Corki: ['mid'],
+  Karma: ['mid'],
+  Seraphine: ['bot', 'mid'],
+  Neeko: ['mid'],
+  'Dr. Mundo': ['top'],
+  Mel: ['support'],
+  "Rek'Sai": ['jungle'],
+  Senna: ['support'],
+};
+
 // Who answers whom. src: "cast" = said on the Caedrel co-stream of this series,
 // "soloq" = Master+ win rates, "starter" = general matchup knowledge to verify.
 const ANSWERS = `

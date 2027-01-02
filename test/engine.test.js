@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CHAMPS, COUNTERS, SERIES } from '../js/data.js';
+import { CHAMPS, COUNTERS, RARE_ROLES, SERIES } from '../js/data.js';
 import { ORDER, realActions, assignRoles, decide, exposed, habits, loadSeries, lockedBefore, rank, readState, repeatBans, plan } from '../js/engine.js';
 
 const NO_POOLS = { C9: {}, KC: {} };
@@ -561,4 +561,25 @@ test('every champion has a type in every role it plays, from the official labels
   assert.ok(typesOf('Gnar', 'top').includes('Crowd control')); // 2 of 3 in the ratings, but Riot's own label says so
   assert.ok(typesOf('Vayne', 'top').includes('Hypercarry'));
   assert.ok(!typesOf('Camille', 'top').includes('Hypercarry'));
+});
+
+test('a suggestion never counts on a role that pros rarely play, but the coach can still draft it', () => {
+  for (const [champ, roles] of Object.entries(RARE_ROLES)) {
+    for (const role of roles) assert.ok(CHAMPS[champ].roles.includes(role), `${champ} ${role}`);
+    assert.ok(roles.length < CHAMPS[champ].roles.length, `${champ} keeps a normal role`);
+  }
+  const S = { games: Array.from({ length: 5 }, () => ({ first: 'C9', winner: null, actions: [] })), g: 0, pools: NO_POOLS };
+  S.games[0].actions = [...Array(6).fill(0).map((_, i) => ({ team: i % 2 ? 'KC' : 'C9', type: 'ban', champ: null })),
+    { team: 'C9', type: 'pick', champ: 'Renekton' }, { team: 'KC', type: 'pick', champ: 'Vi' }, { team: 'KC', type: 'pick', champ: 'Ahri' }];
+  const st = readState(S), rows = rank(st), second = rows.find(r => r.champ === 'Gnar');
+  assert.equal(st.roles.C9.Renekton, 'top');
+  assert.equal(second.rare, 1); // Gnar only plays top, so Renekton would have to go mid
+  assert.equal(second.why[0].text, 'Only fits with Renekton in mid, which pros rarely play');
+  assert.ok(rows.findIndex(r => r.rare) > rows.findLastIndex(r => !r.rare), 'stretched drafts come last');
+
+  // Once the coach has drafted it, the board follows and does not repeat the warning.
+  S.games[0].actions.push({ team: 'C9', type: 'pick', champ: 'Gnar' });
+  const next = readState(S);
+  assert.deepEqual(next.roles.C9, { Renekton: 'mid', Gnar: 'top' });
+  assert.ok(rank({ ...next, turn: { team: 'C9', type: 'pick' } }).some(r => !r.rare));
 });

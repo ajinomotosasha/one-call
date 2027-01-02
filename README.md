@@ -56,8 +56,8 @@ Check the Worlds test yourself: see worlds-test/
 ### Pick and ban suggestions
 
 The suggestions start from what pros picked and banned in the last 60 LEC and LCS games.
-On Worlds 2026 the real pick was among the four names 22.7% of the time, against 16.9% with
-our earlier hand-written scores. For the opponent's bans it was 44.2% against 15.2%.
+On Worlds 2026 the real pick was among the four names 25.9% of the time, against 16.9% with
+our earlier hand-written scores. For the opponent's bans it was 46.0% against 15.2%.
 We compared several versions on Worlds, so this is a check, not a clean one-time test.
 Matching pros does not prove that a pick wins. See pick-test/
 
@@ -107,7 +107,8 @@ teams that were 1,500 gold or more behind.
 
 We found this in 452 LEC and LCS games from 2026, then checked it on 1,284 LCK, LEC and LTA
 games from 2025. The gain over "nobody was caught" was +16 points (95% CI +6 to +25) in 2026
-and +10 (+4 to +17) in 2025. No single square stands out, so the timing matters more than the place.
+and +10 (+4 to +17) in 2025.
+The shares in the table are rounded, so these gaps can differ from them by a point. No single square stands out, so the timing matters more than the place.
 
 This is a link, not proof of cause. Ambushes that failed without a kill are not counted, and
 Elder alone has too few cases to judge. To repeat it, run `tools/pickoffs.py`.
@@ -142,12 +143,13 @@ npm run replay                # compares the engine with the real drafts
 | `tools/catches.py` | Counts catches per map square from GRID feeds, writes `js/map-reference.js` (aggregates only) |
 | `tools/phases.py`, `tools/wards.py` | Count catches and Control Wards per phase, write the two files above (aggregates only) |
 | `tools/pickoffs.py` | Checks pick-offs before objectives, prints aggregates only |
+| `worlds-test/` | The one-time Worlds 2026 test of the repeat-ban rule, with its plan and the drafts |
 | `pick-test/` | Worlds 2026 pick and ban suggestion check |
 
 ## Known limits
 
 - Scores are not win rates.
-- Pro counts end on 13 October 2026. A champion's roles include every role that pros played three or more times in 452 LEC and LCS games of 2026.
+- Pro counts end on 13 October 2026. A champion's roles include every role that pros played three or more times in 452 LEC and LCS games of 2026. Roles that pros played less often stay open to the coach, but suggestions that need one come last.
 - Champion types are rules over Riot's own classes, client labels and ratings. Only Sacrifice, a mid who trades with the enemy core, is a coach list. How many points a type adds to a suggestion is still set by hand.
 - The automatic plan counts which plan the picks fit. We have not tested whether a plan wins games.
 - Many matchup notes come from commentary on the same five games used in the replay, so the replay is a sanity check and not a validation.
@@ -158,7 +160,7 @@ npm run replay                # compares the engine with the real drafts
 
 ## Data
 
-Picks and bans come from the public record at gol.gg. Role tags and attack range come from Riot's Data Dragon 16.24.1. Champion labels and ratings come from Riot's game client files, read through [CommunityDragon](https://www.communitydragon.org/). Champion classes were read from the [League of Legends Wiki](https://wiki.leagueoflegends.com/) (CC BY-SA 3.0). GRID hackathon data must never be committed to this repository; keep it next to the project and out of git.
+The demo series comes from the public record at gol.gg, and the Worlds drafts come from Leaguepedia. Pro pick and ban counts, catches, Control Wards and objectives were counted from GRID's match data for this hackathon. Role tags and attack range come from Riot's Data Dragon 16.24.1. Champion labels and ratings come from Riot's game client files, read through [CommunityDragon](https://www.communitydragon.org/). Champion classes were read from the [League of Legends Wiki](https://wiki.leagueoflegends.com/) (CC BY-SA 3.0). GRID hackathon data must never be committed to this repository; keep it next to the project and out of git.
 
 ## How this was built
 
@@ -166,11 +168,13 @@ I brought the ideas and made the decisions. AI tools wrote the code and tested i
 
 | Tool | What it did |
 |---|---|
-| Junie CLI (JetBrains) | Role types for top, jungle, bot and support, the phone layout of the game-plan table, the between-games brief, skipped bans, the objective box, and the move from hand-written scores to pro counts, with tests |
+| Junie CLI (JetBrains) | The first role types for top, jungle, bot and support, the first phone layout of the game-plan table, the between-games brief, skipped bans, the objective box, and the move from hand-written scores to pro counts, with tests |
 | WebStorm 2026.3.2 (JetBrains) | Opened, inspected and formatted the project, without a screen on the build machine |
 | Muse AI agent | The repeat-ban feature, flex-role fix, full 173-champion list, first tests, and the original game plan and map |
 | Claude | First prototype, data analysis, written tasks for the other agents, checks of each change, and the January update: phone layout, champion types, map phases, Control Wards and bug fixes |
 
 The full story, mistakes included, is in [WORKFLOW.md](WORKFLOW.md).
 
-Fan-made. Not affiliated with or endorsed by Riot Games, Cloud9, Karmine Corp, GRID or JetBrains.
+One Call isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+
+Fan-made, and not affiliated with or endorsed by Cloud9, Karmine Corp, GRID or JetBrains.

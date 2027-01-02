@@ -2,7 +2,8 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>One Call draft board</title>
-<meta name="claude:search" content="A fearless draft assistant for League of Legends best-of-five series. A coach steps through picks and bans, gets one recommended action per turn with its reasons, sees which champions are locked, plan checks for both teams and opponent ban habits. Sky blue call card over a white draft board. Also known as a pick/ban tool or draft simulator.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2335b6f2'/%3E%3Cpath d='M12 11l5-4v18' fill='none' stroke='%2306202e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="description" content="One Call is a draft board for League of Legends coaches. It guesses which champions the opponent will ban next in a Fearless series.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Saira+Semi+Condensed:wght@600;700&display=swap">
 <style>
@@ -187,7 +188,7 @@ td.miss{color:var(--red);font-weight:600}
 .pools{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin-top:12px}.pools label{display:grid;gap:3px;font-size:15px;font-weight:600}
 .pools input{border:1.5px solid var(--line);background:var(--bg);padding:6px 10px;width:100%;font-weight:400}
 details{margin-top:36px;border-top:4px solid var(--ink);padding-top:12px}summary{cursor:pointer;min-height:44px;font:700 22px "Saira Semi Condensed",sans-serif}
-details p{max-width:70ch;margin-bottom:12px}
+details p{max-width:70ch;margin-bottom:12px}footer{margin-top:36px;max-width:90ch;font-size:13px;line-height:1.5;color:var(--soft)}
 @media(max-width:560px){.pools{grid-template-columns:minmax(0,1fr)}}
 </style>
 <div class="cols lower">
@@ -207,8 +208,8 @@ details p{max-width:70ch;margin-bottom:12px}
 <details><summary>How the call is made, and what it cannot do yet</summary>
   <p>Every champion starts with how often pros picked or banned it in the last 60 LEC and LCS games. Coach rules add or take away a few points. The opponent's first three bans follow the repeat-ban list. Every legal champion is also evaluated for player comfort, matchups against picks already shown, answers it leaves open, and what the team does not have yet: a hypercarry, an initiator or diver, a tank or bruiser, and both damage types. Those types follow Riot's own classes and labels. How many points each one adds is set by hand. Bans also prioritize champions that answer a pick you already made. The highest score becomes the call.</p>
   <p>Scores are not win rates. Matchup notes come from the Caedrel co-stream of this series, Master+ win rates for Locke, and general knowledge. They need checking against official match data before a coach relies on them.</p>
-  <p>Picks and bans are from the public record at gol.gg. The order inside a double pick is not published, and the Game 2 pick order was taken from the broadcast.</p>
-  <p>Fan-made prototype. Not affiliated with or endorsed by Riot Games, Cloud9, Karmine Corp, GRID or JetBrains.</p></details>
+  <p>The demo's picks and bans are from the public record at gol.gg. The order inside a double pick is not published, and the Game 2 pick order was taken from the broadcast.</p></details>
+<footer>One Call isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc. Fan-made, and not affiliated with or endorsed by Cloud9, Karmine Corp, GRID or JetBrains.</footer>
 </main>
 <script type="module" src="js/app.js"></script>
 </body></html>

@@ -301,9 +301,10 @@ let lastTap = null;
 document.addEventListener('click', e => {
   if (!e.isTrusted || !(e.clientX || e.clientY)) return;
   const b = e.target.closest('button, [data-sq]'), last = lastTap;
-  lastTap = { at: e.timeStamp, x: e.clientX, y: e.clientY, key: b && (b.dataset.sq ?? `${b.closest('[id]')?.id} ${b.textContent}`) };
-  if (b && last?.key && e.timeStamp - last.at < 400 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 24
-    && (lastTap.key !== last.key || b.closest('#acts, #grid'))) { e.preventDefault(); e.stopImmediatePropagation(); }
+  const tap = { at: e.timeStamp, x: e.clientX, y: e.clientY, key: b && (b.dataset.sq ?? `${b.closest('[id]')?.id} ${b.textContent}`) };
+  if (b && last?.key && tap.at - last.at < 400 && Math.hypot(tap.x - last.x, tap.y - last.y) < 24
+    && (tap.key !== last.key || b.closest('#acts, #grid'))) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+  lastTap = tap;
 }, true);
 $('acts').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.go) { stopEditing(); goTo(S.g + 1); draw(); } else if (b.dataset.keep) { const i = editing; stopEditing(); $('quick').value = ''; draw(); backToSlot(i); } else if (b.dataset.skip) choose(null); else choose(b.dataset.c); });
 $('board').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; resetBrief(); editing = +b.dataset.i; $('quick').value = ''; draw(); $('turn').parentElement.scrollIntoView(); $('quick').focus({ preventScroll: true }); });

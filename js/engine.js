@@ -1,5 +1,5 @@
 // Draft engine: pure functions, no DOM, so every rule can be tested.
-import { CHAMPS, COUNTERS, DEFAULT_PATCH, ROLES, SACRIFICE, SERIES, TEAMS } from './data.js';
+import { CHAMPS, COUNTERS, DEFAULT_PATCH, RARE_ROLES, ROLES, SACRIFICE, SERIES, TEAMS } from './data.js';
 import { PRO_BANS, PRO_GAMES, PRO_PICKS } from './pro-picks.js';
 import { CLASSES } from './classes.js';
 import { PHASE_WARDS } from './map-wards.js';
@@ -33,7 +33,9 @@ export function lockedBefore(games, g) {
   return locked;
 }
 
-// Best legal role assignment for a set of picks, or null when they cannot fit five roles.
+const isRare = (champ, role) => !!RARE_ROLES[champ]?.includes(role);
+
+// Best legal role assignment for a set of picks, or null when they cannot fit five roles. Rare roles come last.
 export function assignRoles(picks, strict = false) {
   let best = null;
   const walk = (i, used, cost, out) => {
@@ -44,7 +46,7 @@ export function assignRoles(picks, strict = false) {
     options.forEach((role, rank) => {
       if (used.has(role)) return;
       used.add(role); out[p.champ] = role;
-      walk(i + 1, used, cost + rank, out);
+      walk(i + 1, used, cost + rank + (!p.role && isRare(p.champ, role) ? 100 : 0), out);
       used.delete(role); delete out[p.champ];
     });
   };
@@ -81,13 +83,22 @@ export function readState({ games, g, pools, you }) {
 // Can this team still fit the champion into a free role? A flex pick already
 // drafted (Ziggs bot/mid) must move aside: try every role for the new champion
 // and reassign the rest, instead of locking earlier picks to their first role.
-const roleFor = (st, team, champ) => {
+// Roles come back with the ones that have to be stretched: a pick in a role pros almost never play it in.
+const roleFit = (st, team, champ) => {
   const mine = st.picks[team], roles = CHAMPS[champ].roles;
-  const fit = roles.find(role => assignRoles([...mine, { champ, role }], true));
-  if (fit) return fit;
+  let best = null;
+  for (const role of roles) {
+    const all = assignRoles([...mine, { champ, role }], true);
+    if (!all) continue;
+    const rare = Object.keys(all).filter(n => isRare(n, all[n]) && !mine.some(p => p.champ === n && (p.role || st.roles[team][n] === all[n])));
+    if (!best || rare.length < best.rare.length) best = { role, all, rare };
+  }
+  if (best) return best;
   if (assignRoles(mine, true)) return null;
-  return roles.find(r => st.openRoles(team).includes(r)) || null;
+  const role = roles.find(r => st.openRoles(team).includes(r));
+  return role ? { role, all: {}, rare: isRare(champ, role) ? [champ] : [] } : null;
 };
+const roleFor = (st, team, champ) => roleFit(st, team, champ)?.role || null;
 
 // Why a champion cannot be picked now, in plain words for the picker.
 export function unavailableReason(st, team, champ) {
@@ -111,7 +122,7 @@ export function whyNotChange(st, index, champ) {
   return '';
 }
 const openAnswers = (st, champ, enemy) => (COUNTERS[champ] || [])
-  .filter(c => !st.gone.has(c.by) && c.by !== champ && roleFor(st, enemy, c.by));
+  .filter(c => !st.gone.has(c.by) && c.by !== champ && roleFit(st, enemy, c.by)?.rare.length === 0);
 const inPool = (st, team, champ, role) => (st.pools[team][role] || []).includes(champ);
 
 // What a draft has, from the official classes and labels. Facts, not warnings: nothing here is called missing.
@@ -137,7 +148,7 @@ export function patchWhy(st, champ) {
 
 export function scorePick(st, team, champ) {
   const c = CHAMPS[champ], enemy = other(team), mine = st.picks[team], theirs = st.picks[enemy];
-  const role = roleFor(st, team, champ);
+  const fit = roleFit(st, team, champ), role = fit?.role;
   if (st.gone.has(champ) || !role) return null;
   const why = [], add = (pts, text) => { if (pts) why.push({ pts, text }); };
   const p = plan(st, team), late = (mine.length + 1) / 5;
@@ -157,10 +168,11 @@ export function scorePick(st, team, champ) {
   if (enemyLeft > 0) {
     const open = openAnswers(st, champ, enemy);
     if (!COUNTERS[champ]) add(-1, 'No counter notes yet: exposure unknown');
-    if (open.length) add(-Math.min(3, open.length * 1.1), `Leaves ${open.map(x => x.by).join(', ')} open as an answer`);
+    if (open.length) add(-Math.min(3, open.length * 1.1), `Leaves ${open.map(x => x.by).join(', ')} open as ${open.length > 1 ? 'answers' : 'an answer'}`);
   }
 
-  if (!mine.length) add((c.roles.length - 1) * 0.7, `First pick can flex between ${c.roles.join(' and ')}`);
+  const flex = c.roles.filter(r => !isRare(champ, r));
+  if (!mine.length) add((flex.length - 1) * 0.7, `First pick can flex between ${flex.slice(0, -1).join(', ')} and ${flex.at(-1)}`);
   if (isHyper(c)) p.hyper.length ? add(-2.5, `Second hypercarry next to ${p.hyper[0]}`) : add(0.8 + 1.6 * late, 'Adds a hypercarry');
   if (isEngage(c) && !p.engage.length) add(0.6 + 1.6 * late, 'Adds an initiator or diver');
   if (isSolid(c) && !p.solid.length) add(0.6 + 1.6 * late, 'Adds a tank or bruiser');
@@ -176,12 +188,12 @@ export function scorePick(st, team, champ) {
   if (tanks.length && has(champ, 'antitank')) add(Math.min(2.4, 1.2 * tanks.length), `Shreds ${tanks.map(t => t.champ).join(' and ')}`);
 
   const pw = patchWhy(st, champ); if (pw) why.push(pw);
-  return finish(champ, role, why);
+  return finish(champ, role, why, fit);
 }
 
 export function scoreBan(st, team, champ) {
   const c = CHAMPS[champ], enemy = other(team);
-  const role = roleFor(st, enemy, champ);
+  const fit = roleFit(st, enemy, champ), role = fit?.role;
   if (st.gone.has(champ) || !role) return null; // never waste a ban on a filled role
   const why = [], add = (pts, text) => { if (pts) why.push({ pts, text }); };
   const bans = PRO_BANS[champ] || [0, 0];
@@ -198,19 +210,20 @@ export function scoreBan(st, team, champ) {
   if (missing.count >= 3 && !missing.engage.length && isEngage(c)) add(1, 'They have no initiator or diver yet');
   if (missing.count >= 3 && !missing.hyper.length && isHyper(c)) add(1, 'They have no hypercarry yet');
   const pw = patchWhy(st, champ); if (pw) why.push(pw);
-  return finish(champ, role, why);
+  return finish(champ, role, why, fit);
 }
 
-function finish(champ, role, why) {
+function finish(champ, role, why, { all, rare }) {
   why.sort((a, b) => Math.abs(b.pts) - Math.abs(a.pts));
-  return { champ, role, why, score: why.reduce((s, w) => s + w.pts, 0) };
+  if (rare.length) why.unshift({ pts: 0, text: `Only fits with ${rare.map(n => `${n} in ${all[n] || role}`).join(' and ')}, which pros rarely play` });
+  return { champ, role, why, score: why.reduce((s, w) => s + w.pts, 0), rare: rare.length };
 }
 
 export function rank(st) {
   if (st.done) return [];
   const f = st.turn.type === 'pick' ? scorePick : scoreBan;
   const normal = Object.keys(CHAMPS).map(n => f(st, st.turn.team, n)).filter(Boolean)
-    .sort((a, b) => b.score - a.score || a.champ.localeCompare(b.champ));
+    .sort((a, b) => a.rare - b.rare || b.score - a.score || a.champ.localeCompare(b.champ));
   if (st.turn.type !== 'ban' || st.step > 5 || !st.you || st.turn.team === st.you) return normal;
 
   const repeats = repeatBans(st.games, st.g, st.turn.team, st.locked, 5,
@@ -267,7 +280,7 @@ export const REPEAT_BAN_EVIDENCE = {
 };
 
 // Early-ban rates from the last 60 regular-season games in the GRID data,
-// which ends 12 October, before the Worlds patch. Not patch 26.20 rates.
+// which ends 13 October 2026 (UTC), before the Worlds patch. Not patch 26.20 rates.
 export const PATCH_BAN_LIST = ['Cassiopeia', 'Nocturne', 'Vi', 'Olaf', 'Lee Sin', 'Ryze'];
 const patchRank = champ => {
   const i = PATCH_BAN_LIST.indexOf(champ);

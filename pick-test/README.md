@@ -8,8 +8,8 @@ node pick-test/pick_test.mjs
 
 | Real move among the four names | Hand-written scores (before) | Pro counts (now) | Gain, 95% CI |
 |---|---|---|---|
-| Picks (930) | 16.9% | 23.7% | +6.8 (+4.2 to +9.9) |
-| Bans, seen by the opponent (930) | 15.2% | 44.3% | +29.1 (+24.5 to +32.8) |
+| Picks (930) | 16.9% | 22.7% | +5.8 (+3.1 to +8.8) |
+| Bans, seen by the opponent (930) | 15.2% | 44.2% | +29.0 (+24.4 to +32.8) |
 
 To compare with an older version, pass the path of another copy of the repository.
 

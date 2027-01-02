@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CHAMPS, COUNTERS, POOLS, SERIES } from '../js/data.js';
-import { ORDER, realActions, assignRoles, decide, exposed, habits, loadSeries, lockedBefore, rank, readState, repeatBans } from '../js/engine.js';
+import { CHAMPS, COUNTERS, SERIES } from '../js/data.js';
+import { ORDER, realActions, assignRoles, decide, exposed, habits, loadSeries, lockedBefore, rank, readState, repeatBans, plan } from '../js/engine.js';
 
 const NO_POOLS = { C9: {}, KC: {} };
 const at = (g, step, pools = NO_POOLS) => {
@@ -68,21 +68,32 @@ test('picks always leave a legal five-role team', () => {
   }
 });
 
-test('a second core loses 2.5 points', () => {
+test('a second hypercarry loses 2.5 points', () => {
   const games = loadSeries();
   games[0].actions = [
     ...games[0].actions.slice(0, 6),
-    { team: 'C9', type: 'pick', champ: 'Ryze' },
+    { team: 'C9', type: 'pick', champ: 'Azir' },
     { team: 'KC', type: 'pick', champ: 'Rumble' },
     { team: 'KC', type: 'pick', champ: 'Lee Sin' },
   ];
   const state = readState({ games, g: 0, pools: NO_POOLS });
-  const caitlyn = rank(state).find(row => row.champ === 'Caitlyn');
+  const aphelios = rank(state).find(row => row.champ === 'Aphelios');
 
-  assert.deepEqual(caitlyn.why.find(w => w.text.startsWith('Second core')), {
+  assert.deepEqual(aphelios.why.find(w => w.text.startsWith('Second hypercarry')), {
     pts: -2.5,
-    text: 'Second core next to Ryze: they fight over the same gold',
+    text: 'Second hypercarry next to Azir',
   });
+});
+
+test('what a draft has comes from official classes: Ashe is a marksman, Vi and Alistar hold the front', () => {
+  const games = loadSeries();
+  games[0].actions = [...games[0].actions.slice(0, 6), ...['Vi', 'Ambessa', 'Anivia', 'Syndra', 'Alistar', 'Jarvan IV'].map((champ, i) => ({ team: ['C9', 'KC', 'KC', 'C9', 'C9', 'KC'][i], type: 'pick', champ })),
+    ...['KC', 'C9', 'KC', 'C9'].map(team => ({ team, type: 'ban', champ: null })), ...['Rakan', 'Camille', 'Ashe', "Kai'Sa"].map((champ, i) => ({ team: ['KC', 'C9', 'C9', 'KC'][i], type: 'pick', champ }))];
+  const st = readState({ games, g: 0, pools: NO_POOLS }), c9 = plan(st, 'C9'), kc = plan(st, 'KC');
+
+  assert.deepEqual(c9.marksman, ['Ashe']);
+  assert.deepEqual(kc.marksman, ["Kai'Sa"]);
+  for (const n of ['Vi', 'Alistar', 'Camille']) assert.ok(c9.solid.includes(n), n);
 });
 
 test('ban phase protects your own picks: Poppy is in the first two with the Rell reason', () => {
@@ -218,9 +229,9 @@ test('buff label does not change repeatBans order', () => {
   assert.deepEqual(a.rows.map(r=>r.champ), b.rows.map(r=>r.champ));
 });
 
-import { DEFAULT_PATCH, MID_TYPES } from '../js/data.js';
+import { DEFAULT_PATCH } from '../js/data.js';
 import { LEAGUE, TEAM_REFERENCE } from '../js/map-reference.js';
-import { effectivePatch, flip, gamePlan, ROLE_TYPES, seriesBrief } from '../js/engine.js';
+import { MID_TYPES, autoPlan, effectivePatch, flip, gamePlan, ROLE_TYPES, seriesBrief } from '../js/engine.js';
 
 test('game plan: No plan leaves decide and repeatBans exactly as before', () => {
   const games = loadSeries();
@@ -228,7 +239,7 @@ test('game plan: No plan leaves decide and repeatBans exactly as before', () => 
   const st = readState({ games, g: 3, pools: NO_POOLS });
   const callBefore = decide(st);
   const bansBefore = repeatBans(games, 3, 'C9', st.locked);
-  assert.deepEqual(gamePlan(st, 'KC', 'none'), []);
+  for (const r of gamePlan(st, 'KC', 'none')) assert.ok(r.task === '' && r.suggestions.length === 3, r.role);
   assert.deepEqual(decide(st), callBefore);
   assert.deepEqual(repeatBans(games, 3, 'C9', st.locked), bansBefore);
   for (const p of ['dive', 'late']) {
@@ -273,25 +284,32 @@ test('game plan task follows the selected role type and stays the plan task for 
   const top = planName => gamePlan(st, 'KC', planName, 'any', { top: 'dive' }).find(row => row.role === 'top');
 
   assert.equal(top('late').task, 'Dive');
-  assert.equal(gamePlan(st, 'KC', 'late').find(row => row.role === 'top').task, 'Tank');
+  assert.equal(gamePlan(st, 'KC', 'late').find(row => row.role === 'top').task, 'Tank or hypercarry');
 });
 
-test('game plan role-type selection reports whether the picked champion matches', () => {
+test('game plan fills a picked role from the draft, whatever type was asked for', () => {
   const games = Array.from({ length: 5 }, () => ({ first: 'C9', winner: null, actions: [] }));
   const st = readState({ games, g: 0, pools: NO_POOLS });
   st.picks.KC.push({ team: 'KC', type: 'pick', champ: 'Ambessa', role: 'top' });
   st.roles.KC.Ambessa = 'top';
   st.gone.add('Ambessa');
 
-  const top = type => gamePlan(st, 'KC', 'late', 'any', { top: type }).find(x => x.role === 'top');
-  assert.equal(top('dive').picked.fits, true);
-  assert.equal(top('late').picked.fits, false);
+  const top = (plan, type) => gamePlan(st, 'KC', plan, 'any', { top: type }).find(x => x.role === 'top').picked;
+  assert.deepEqual(top('dive', 'tank'), top('dive', 'any'));
+  assert.equal(top('dive').fits, true);
+  assert.equal(top('late').fits, false);
+  assert.equal(top('none').fits, false);
+  assert.ok(top('none').types.includes('Dive'));
+  assert.deepEqual(autoPlan(st, 'KC'), { dive: 1, late: 0, picks: 1, plan: 'none' }); // one pick says too little
+  for (const [champ, role] of [['Vi', 'jungle'], ['Yunara', 'bot']]) { st.picks.KC.push({ team: 'KC', type: 'pick', champ, role }); st.roles.KC[champ] = role; }
+  assert.deepEqual(autoPlan(st, 'KC'), { dive: 2, late: 1, picks: 3, plan: 'dive' });
+  assert.equal(autoPlan(st, 'C9').plan, 'none');
 });
 
 const briefState = (g = 3, plan = 'none') => {
   const games = loadSeries();
   games[g].actions = [];
-  const state = { games, g, pools: structuredClone(POOLS) };
+  const state = { games, g, pools: NO_POOLS };
   return {
     ...state, ...readState(state), names: { C9: 'Cloud9', KC: 'Karmine Corp' },
     plan, midType: 'any', roleTypes: {}, demo: true,
@@ -311,7 +329,7 @@ test('series brief matches the exact demo text before Game 4', () => {
     '5. Viktor (1 of 3 games)',
     '',
     'Fearless has locked 30 champions.',
-    'Left per role: top 49, jungle 47, mid 44, bot 27, support 35.',
+    'Left per role: top 54, jungle 51, mid 44, bot 29, support 36.',
     '',
     'The ban list was tested on Worlds 2026. Everything else is a reference. Staff and players decide.',
   ].join('\n'));
@@ -349,13 +367,10 @@ test('flip mirrors squares between the two bases', () => {
     assert.equal(flip(flip(c + r)), c + r);
 });
 
-test('every MID_TYPES champion exists, can play mid, and has at most two types', () => {
-  const count = {};
-  for (const t of Object.values(MID_TYPES)) for (const n of t.champs) {
-    assert.ok(CHAMPS[n], n);
-    assert.ok(CHAMPS[n].roles.includes('mid'), n);
-    count[n] = (count[n] || 0) + 1;
-    assert.ok(count[n] <= 2, n);
+test('every mid type holds real mid champions', () => {
+  for (const t of Object.values(MID_TYPES)) {
+    assert.ok(t.champs.length >= 3, t.label);
+    for (const n of t.champs) assert.ok(CHAMPS[n]?.roles.includes('mid'), n);
   }
 });
 
@@ -377,4 +392,173 @@ test('DEFAULT_PATCH never changes demo suggestions', () => {
   const before = decide(st);
   st.patch = effectivePatch(undefined, true, shipped);
   assert.deepEqual(decide(st), before);
+});
+
+import { MAP_PHASES, catchShare, unavailableReason } from '../js/engine.js';
+import { PHASE_CATCHES } from '../js/map-phases.js';
+import { PHASE_WARDS } from '../js/map-wards.js';
+
+test('the map has an early, mid and late phase, each to attack and to defend', () => {
+  assert.deepEqual(Object.keys(MAP_PHASES), ['early', 'mid', 'late']);
+  for (const p of Object.values(MAP_PHASES)) {
+    assert.deepEqual(p.defend.main, p.attack.main.map(flip));
+    for (const m of [p.attack, p.defend]) {
+      assert.ok(m.wards.length >= 3);
+      assert.ok(m.wards.every(sq => /^[A-H][1-8]$/.test(sq) && !m.main.includes(sq)));
+    }
+  }
+});
+
+test('red squares say how much of the phase they cover, the same from both sides', () => {
+  const share = (p, s) => catchShare(PHASE_CATCHES[p], MAP_PHASES[p][s].main, s);
+  assert.deepEqual(share('early', 'attack'), { n: 221, total: 587, percent: 38 });
+  assert.deepEqual(share('mid', 'attack'), { n: 187, total: 686, percent: 27 });
+  assert.equal(share('late', 'attack').total, 416);
+  for (const p of ['early', 'mid', 'late']) assert.deepEqual(share(p, 'attack'), share(p, 'defend'));
+  // Together they are the catches that tools/catches.py counted before minute 25.
+  assert.equal(PHASE_CATCHES.early.total + PHASE_CATCHES.mid.total, 1273);
+});
+
+test('ward squares are the four squares pros used most, without the other half of the map', () => {
+  const steps = sq => 'ABCDEFGH'.indexOf(sq[0]) + Number(sq[1]) - 1;
+  for (const [key, p] of Object.entries(MAP_PHASES)) for (const stance of ['attack', 'defend']) {
+    const data = PHASE_WARDS[key][stance];
+    const allowed = Object.entries(data.squares).filter(([sq]) => stance === 'attack' ? steps(sq) >= 7 : steps(sq) <= 7);
+    const best = allowed.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 4).map(x => x[0]);
+    assert.deepEqual(p[stance].wards, best);
+    assert.equal(Object.values(data.squares).reduce((a, b) => a + b, 0), data.total);
+  }
+  // Teams that are ahead ward deeper as the game goes on. Teams behind stay on their own side.
+  const sides = stance => ['early', 'mid', 'late'].map(k => PHASE_WARDS[k][stance].side);
+  assert.deepEqual(sides('attack'), [22, 37, 52]);
+  assert.deepEqual(sides('defend'), [57, 67, 71]);
+});
+
+test('a pick from a later game cannot be picked in an earlier one, but can still be banned there', () => {
+  const games = Array.from({ length: 5 }, () => ({ first: 'C9', winner: null, actions: [] }));
+  const pools = { C9: {}, KC: {} };
+  games[2].actions = [{ team: 'C9', type: 'pick', champ: 'Jax', role: 'top' }];
+  const before = readState({ games, g: 1, pools, you: 'C9' });
+  assert.equal(before.turn.type, 'ban');
+  assert.ok(!before.gone.has('Jax'));
+  games[1].actions = Array.from({ length: 6 }, (_, i) => ({ team: i % 2 ? 'KC' : 'C9', type: 'ban', champ: null }));
+  const pick = readState({ games, g: 1, pools, you: 'C9' });
+  assert.equal(pick.turn.type, 'pick');
+  assert.ok(pick.gone.has('Jax'));
+  assert.equal(unavailableReason(pick, 'C9', 'Jax'), 'used G3');
+  assert.ok(!rank(pick).some(x => x.champ === 'Jax'));
+});
+
+import { typesOf } from '../js/engine.js';
+import { CLASSES } from '../js/classes.js';
+import { PRO_PICKS } from '../js/pro-picks.js';
+
+test('every champion that pros picked in a role has a type in that role', () => {
+  const none = [];
+  for (const [champ, roles] of Object.entries(PRO_PICKS)) for (const [role, n] of Object.entries(roles))
+    if (n && CHAMPS[champ].roles.includes(role) && !typesOf(champ, role).length) none.push(`${champ} ${role} ${n}`);
+  assert.deepEqual(none, []);
+});
+
+test('types agree with the champion classes, and a plan asks for the same champions as its type', () => {
+  assert.deepEqual(Object.keys(CLASSES).sort(), Object.keys(CHAMPS).sort());
+  for (const [name, c] of Object.entries(CHAMPS)) {
+    const is = (...x) => CLASSES[name].classes.some(k => x.includes(k));
+    for (const role of c.roles) {
+      const t = typesOf(name, role);
+      if (['top', 'jungle'].includes(role)) {
+        assert.equal(is('Vanguard', 'Warden') && !t.includes('Tank'), false, `${name} ${role} should be a tank`);
+        assert.equal(is('Diver') && !t.includes('Dive'), false, `${name} ${role} should dive`);
+        assert.equal(is('Skirmisher') && !t.includes('Duelist'), false, `${name} ${role} should be a duelist`);
+      }
+      if (role === 'support') assert.equal(is('Enchanter', 'Warden') && !t.includes('Ally protection'), false, `${name} should protect`);
+    }
+  }
+  assert.deepEqual(typesOf('Wukong', 'jungle'), ['Dive', 'Bruiser']);
+  assert.deepEqual(typesOf('Gnar', 'top'), ['Bruiser', 'Crowd control']);
+  const games = Array.from({ length: 5 }, () => ({ first: 'C9', winner: null, actions: [] }));
+  const st = readState({ games, g: 0, pools: NO_POOLS });
+  for (const [role, champ] of [['top', 'Poppy'], ['jungle', 'Poppy']]) {
+    st.picks.KC = [{ team: 'KC', type: 'pick', champ, role }]; st.roles.KC = { [champ]: role };
+    const row = gamePlan(st, 'KC', 'late').find(x => x.role === role);
+    assert.equal(row.task, 'Tank or hypercarry'); assert.equal(row.picked.fits, true);
+  }
+  // A label that names a plan must fit that plan: a hypercarry is never dark in the late-game plan.
+  for (const c of Object.values(CHAMPS)) for (const role of c.roles) {
+    st.picks.KC = [{ team: 'KC', type: 'pick', champ: c.name, role }]; st.roles.KC = { [c.name]: role };
+    const fit = autoPlan(st, 'KC'), t = typesOf(c.name, role).join();
+    if (/hypercarry/i.test(t)) assert.equal(fit.late, 1, `${c.name} ${role}`);
+    if (/dive/i.test(t)) assert.equal(fit.dive, 1, `${c.name} ${role}`);
+  }
+});
+
+import { whyNotChange } from '../js/engine.js';
+
+test('a move on the board can be changed to a legal champion only', () => {
+  const games = Array.from({ length: 5 }, () => ({ first: 'C9', winner: null, actions: [] }));
+  const mv = (team, type, champ) => ({ team, type, champ });
+  games[0].actions = [mv('C9', 'pick', 'Ahri')];
+  games[1].actions = [mv('C9', 'ban', null), mv('KC', 'ban', 'Vi'), mv('C9', 'pick', 'Jinx'), mv('C9', 'pick', 'Lulu'), mv('KC', 'pick', 'Jax')];
+  games[2].actions = [mv('KC', 'pick', 'Azir')];
+  const st = readState({ games, g: 1, pools: NO_POOLS, you: 'C9' });
+  assert.equal(whyNotChange(st, 0, 'Nocturne'), '');            // a skipped ban becomes a real one
+  assert.equal(whyNotChange(st, 0, 'Azir'), '');                // picked in Game 3, so it can still be banned here
+  assert.equal(whyNotChange(st, 0, 'Vi'), 'taken');
+  assert.equal(whyNotChange(st, 0, 'Ahri'), 'used G1');
+  assert.equal(whyNotChange(st, 2, 'Azir'), 'used G3');
+  assert.equal(whyNotChange(st, 2, 'Jinx'), 'no change');
+  assert.equal(whyNotChange(st, 2, 'Aphelios'), '');
+  assert.equal(whyNotChange(st, 3, 'Aphelios'), '');             // two bot champions: unusual, but the coach records what happened
+});
+
+import { unavailableReason as whyNot } from '../js/engine.js';
+
+test('random series with undo, changes and jumps between games never break a draft rule', () => {
+  let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const pick = list => list[Math.floor(rnd() * list.length)], names = Object.keys(CHAMPS);
+  for (let n = 0; n < 25; n++) {
+    const S = { games: Array.from({ length: 5 }, () => ({ first: pick(['C9', 'KC']), winner: null, actions: [] })), g: 0, you: 'C9', pools: NO_POOLS };
+    for (let k = 0; k < 130; k++) {
+      if (readState(S).done) S.g = rnd() < 0.75 && S.g < 4 ? S.g + 1 : Math.floor(rnd() * 5);
+      const st = readState(S), moves = S.games[S.g].actions, chance = rnd();
+      if (chance < 0.1 && moves.length) moves.pop();
+      else if (chance < 0.2 && moves.length) {
+        const i = Math.floor(rnd() * moves.length), { team, type } = moves[i], legal = names.filter(c => !whyNotChange(st, i, c));
+        if (legal.length) moves[i] = { team, type, champ: pick(legal) };
+      } else if (!st.done) {
+        const call = decide(st);
+        assert.ok(call, `no suggestion in game ${S.g + 1}, step ${st.step + 1}`);
+        for (const c of [call, ...call.next]) {
+          assert.ok(!st.gone.has(c.champ), `${c.champ} is gone`);
+          if (st.turn.type === 'pick') assert.equal(whyNot(st, st.turn.team, c.champ), '');
+        }
+        moves.push({ team: st.turn.team, type: st.turn.type, champ: rnd() < 0.6 ? call.champ : pick(rank(st)).champ });
+      }
+      const picked = S.games.flatMap(g => g.actions.filter(a => a.type === 'pick').map(a => a.champ));
+      assert.equal(new Set(picked).size, picked.length, 'a champion was picked twice in the series');
+      const game = moves.map(a => a.champ).filter(Boolean);
+      assert.equal(new Set(game).size, game.length, 'a champion appears twice in one game');
+    }
+  }
+});
+
+test('brief names the right game when nothing was played before it, and a filled role shows the pick', () => {
+  const S = { games: Array.from({ length: 5 }, () => ({ first: 'C9', winner: null, actions: [] })), g: 2, pools: NO_POOLS, names: { C9: 'A', KC: 'B' } };
+  const brief = () => seriesBrief({ ...S, ...readState(S), plan: 'dive' }, 'C9');
+  assert.match(brief(), /Bans B are likely to use in Game 3:/);
+
+  S.games[2].actions = [...ORDER.slice(0, 6).map((o, i) => ({ team: i % 2 ? 'KC' : 'C9', type: 'ban', champ: null })), { team: 'C9', type: 'pick', champ: 'Vi' }];
+  assert.match(brief(), /^Jungle: Dive or crowd control\. Picked: Vi$/m);
+});
+
+test('a type that no longer exists counts as any', () => {
+  const S = { games: Array.from({ length: 5 }, () => ({ first: 'C9', winner: null, actions: [] })), g: 0, pools: NO_POOLS };
+  assert.deepEqual(gamePlan(readState(S), 'C9', 'dive', 'gone', { top: 'gone' }), gamePlan(readState(S), 'C9', 'dive'));
+});
+
+test('every champion has a type in every role it plays, from the official labels', () => {
+  for (const c of Object.values(CHAMPS)) for (const role of c.roles) assert.ok(typesOf(c.name, role).length, `${c.name} ${role}`);
+  assert.ok(typesOf('Gnar', 'top').includes('Crowd control')); // 2 of 3 in the ratings, but Riot's own label says so
+  assert.ok(typesOf('Vayne', 'top').includes('Hypercarry'));
+  assert.ok(!typesOf('Camille', 'top').includes('Hypercarry'));
 });

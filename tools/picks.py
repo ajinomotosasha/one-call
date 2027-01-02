@@ -10,6 +10,7 @@ in no single lane, bot and support share the bot lane and the support has less g
 """
 import json, os, pathlib, re
 from collections import Counter, defaultdict
+from datetime import date
 from multiprocessing import Pool
 import zstandard
 
@@ -92,10 +93,11 @@ def main():
         for n, kind, _, champ in g["draft"]:
             if kind == "ban":
                 bans[champ][0 if n <= 6 else 1] += 1
+    until = date.fromisoformat(max(g["start"] for g in games)[:10])
     dump = lambda d: "".join(f"  {json.dumps(k, ensure_ascii=False)}: {json.dumps(d[k])},\n" for k in sorted(d))
     TARGET.write_text("// Written by tools/picks.py. Counts only, no raw GRID data.\n"
                       f"// Last {len(games)} LEC and LCS games of 2026, up to {max(g['start'] for g in games)[:10]}.\n"
-                      f"export const PRO_GAMES = {len(games)};\n\n// Times picked, per role.\nexport const PRO_PICKS = {{\n" + dump(picks) +
+                      f"export const PRO_GAMES = {len(games)};\nexport const PRO_UNTIL = '{until.day} {until:%b %Y}';\n\n// Times picked, per role.\nexport const PRO_PICKS = {{\n" + dump(picks) +
                       "};\n\n// Times banned: [first three bans, last two bans].\nexport const PRO_BANS = {\n" + dump(bans) + "};\n", encoding="utf-8")
     print(f"{len(games)} games, {sum(sum(c.values()) for c in picks.values())} picks, {len(picks)} champions")
 

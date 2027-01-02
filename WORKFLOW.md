@@ -5,7 +5,7 @@ I came to this as a player. I started with Dota 2 in 2012 and now play Mobile Le
 ## Who did what
 
 - **I** brought the ideas, chose what to keep, and passed messages between the agents.
-- **Claude** analysed match data, wrote each task as a file, and tested the result.
+- **Claude** analysed match data, wrote each task as a file, and tested the result. In January it also wrote the last big update itself, in a test copy that I tried on my phone.
 - **Junie CLI** wrote features from those task files.
 - **The Muse agent** built the early version and ran the machine that Junie worked on.
 - **WebStorm** opened, inspected and formatted the project.
@@ -30,16 +30,20 @@ So Claude compared the scores with real drafts, and Junie replaced them with cou
 
 | Real move among the four names, Worlds 2026 | Starter scores | Pro counts |
 |---|---|---|
-| Picks (930) | 16.9% | 23.7% |
-| Opponent's bans (930) | 15.2% | 44.3% |
+| Picks (930) | 16.9% | 22.7% |
+| Opponent's bans (930) | 15.2% | 44.2% |
 
 We compared several versions on these drafts, so this is a check, not a clean one-time test.
+The first version with pro counts reached 23.7% and 44.3%. In January we corrected the champion roles with match data and replaced our own type labels with Riot's. The numbers dropped a little. We kept the correct data.
 
 ## Mistakes we made
 
 - **A wrong map.** Claude's first task file turned the map the wrong way for red side. Top and bottom lane were swapped. A later check found it.
 - **A login that could not work.** Junie ran on a machine without a screen, and its secure connection failed. The fix was to give Junie the machine's own certificates, not to switch the security check off.
 - **Ideas that failed.** First pick, long-term ban habits and player movement did not predict enough. We dropped them and wrote that down in the submission.
+
+- **Bugs that only a finger finds.** Claude's tests passed, but on my phone a box stayed lit after a tap, a ban was skipped by accident because the button sat under my finger, and my own map squares did not go away. I sent screenshots, and Claude fixed each one and added a test for it where it could.
+- **Labels from memory.** Some champion types were Claude's guesses. I asked for official data, so the types now follow Riot's own classes, labels and ratings.
 
 ## What I learned
 

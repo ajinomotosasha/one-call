@@ -1,6 +1,7 @@
 // Written by tools/picks.py. Counts only, no raw GRID data.
 // Last 60 LEC and LCS games of 2026, up to 2026-10-13.
 export const PRO_GAMES = 60;
+export const PRO_UNTIL = '13 Oct 2026';
 
 // Times picked, per role.
 export const PRO_PICKS = {

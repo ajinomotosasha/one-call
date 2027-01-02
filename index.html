@@ -11,10 +11,10 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.big{font-family:"Saira Semi Condensed",Barlow,sans-serif;line-height:1.08;margin:0}
-h2{font-size:26px}p{margin:0}
+h2{font-size:26px}h2,h3{overflow-wrap:anywhere}p{margin:0}
 .wrap{max-width:1240px;margin:auto;padding-inline:16px}
 button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:6px}
-button{cursor:pointer;border:1.5px solid currentColor;background:none;padding:6px 14px;font-weight:600}
+button{touch-action:manipulation;cursor:pointer;border:1.5px solid currentColor;background:none;padding:6px 14px;font-weight:600}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid light-dark(#06202e,#fff);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -23,24 +23,45 @@ button:disabled{opacity:.45;cursor:default}
 .top{background:var(--sky);color:var(--deep);padding-block:18px 26px}
 .top :focus-visible{outline-color:#fff}
 .bar{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
-.bar h1{font-size:32px}.seg{display:flex;gap:6px;flex-wrap:wrap}
+.bar h1{font-size:32px}.brand{flex:1 1 380px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:space-between}.brand p{flex:1 1 100%;font-weight:500}.brand button{background:var(--deep);color:#fff;border-color:var(--deep)}.brand button[aria-expanded=true]{background:none;color:inherit;border-color:currentColor}
+.pickers{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center;font-weight:600}
+.ver{flex:1 1 100%;font-size:14px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}.ver b{background:#fff;color:#06202e;border-radius:99px;padding:1px 9px;font-weight:600}
+.start{flex:1 1 100%;order:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 16px;align-items:end;background:#fff;color:#06202e;border-radius:10px;padding:16px}.start[hidden]{display:none}.start label{display:grid;gap:4px;font-weight:600}.start input,.start select{border:1.5px solid #06202e;background:#fff;color:#06202e;padding:6px 12px;font-weight:400}.start p,.start .acts{grid-column:1/-1;margin:0}
+.pickers,.ver{order:2}#fp-row{margin-top:12px}#fp-row[hidden]{display:none}
+.guess{margin-top:16px;padding-block:10px;border-block:1.5px solid #06202e40;font-weight:500}.guess[hidden]{display:none}.guess strong{font:700 20px/1.3 "Saira Semi Condensed",sans-serif}.guess a{color:inherit;white-space:nowrap;display:inline-block;padding-block:6px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{min-width:48px;padding:6px 12px}.seg button[aria-pressed=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
 .call{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px 40px;margin-top:20px;align-items:end}
-.call .big{font-size:clamp(44px,8vw,84px);font-weight:700;margin-block:4px 6px;overflow-wrap:anywhere}
-.call .turn{font-weight:600;font-size:18px}.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.call{scroll-margin-top:12px}.call .big{font-size:clamp(44px,8vw,84px);font-weight:700;margin-block:4px 6px;overflow-wrap:anywhere}
+.turnrow{scroll-margin-top:12px;max-width:640px}.back{display:flex;gap:8px;margin-bottom:12px}.back[hidden]{display:none}.call .turn{font-weight:600;font-size:18px}.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#quick{display:block;width:100%;max-width:420px;margin-top:16px;min-height:44px;background:#fff;color:#06202e;border:1.5px solid var(--deep);border-radius:8px;padding:0 14px;font:inherit}.acts.typing{max-height:190px;overflow-y:auto;padding:3px;margin-left:-3px;margin-right:-3px}#quick[hidden]{display:none}.acts button:disabled{opacity:.55}.acts small{font-weight:400;margin-left:6px}
+.mark{display:inline-grid;place-items:center;width:1.25em;height:1.25em;margin-left:.4em;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #06202e33;vertical-align:-.25em}.mark svg{width:78%;height:78%;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.mark.up{color:#0b7a3e}.mark.down{color:#c9231b}.mark.same{color:#46606d}#big .keep{white-space:nowrap}#big .mark{width:.5em;height:.5em;margin-left:.2em;vertical-align:.08em}
 .acts .go{background:var(--deep);color:#fff;border-color:var(--deep)}
 .why{list-style:none;margin:0;padding:0;display:grid;gap:7px}
 .why li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:baseline;border-top:1.5px solid #06202e40;padding-top:7px;font-weight:500}
 .why b{font:700 20px "Saira Semi Condensed",sans-serif}.why .neg b{color:#8e0f09}
-@media(max-width:760px){.call{grid-template-columns:minmax(0,1fr);align-items:start}}
+@media(max-width:760px){.call .big{font-size:min(44px,12vw)}.top{padding-block:12px 20px}.bar h1{font-size:28px}.seg button{min-width:44px;padding:6px 10px}.call{margin-top:14px}.call{grid-template-columns:minmax(0,1fr);align-items:start}}
 </style>
 <header class="top"><div class="wrap">
-  <div class="bar"><h1>One Call</h1>
-    <div class="seg" id="games" role="group" aria-label="Game in the series"></div>
-    <div class="seg" id="you" role="group" aria-label="Your team"></div></div>
-  <div class="call"><div aria-live="polite">
-      <p class="turn" id="turn"></p><p class="big" id="big"></p><p id="firm"></p>
-      <div class="acts" id="acts"></div></div>
+  <div class="bar"><div class="brand"><h1>One Call</h1><button id="open-start" aria-expanded="false" aria-controls="start"></button>
+      <p>Guess your opponent's next bans in a Fearless series.</p></div>
+    <form class="start" id="start" hidden>
+      <label>Your team<input id="team-a" autocomplete="off" placeholder="Team A"></label>
+      <label>Opponent<input id="team-b" autocomplete="off" placeholder="Team B"></label>
+      <label>First pick in Game 1<select id="start-first"><option value="C9">Your team</option><option value="KC">Opponent</option></select></label>
+      <p>Enter every ban and pick as it happens. From Game 2 on, One Call learns from the bans your opponent made.</p>
+      <p id="start-warn" hidden>This replaces the series you have open now.</p>
+      <div class="acts"><button class="go" id="newseries">Start series</button><button type="button" id="demo">Open the demo</button></div>
+    </form>
+    <div class="pickers"><span id="lg">Game</span><div class="seg" id="games" role="group" aria-labelledby="lg"></div>
+      <span id="lc">Coach</span><div class="seg" id="you" role="group" aria-labelledby="lc"></div></div>
+    <p class="ver" id="ver"></p></div>
+  <p class="guess" id="guess"></p>
+  <div class="call"><div><div class="back" id="back"><button id="undo">Undo</button><button id="reset"></button></div><div aria-live="polite">
+      <div class="turnrow"><p class="turn" id="turn"></p></div><p class="big" id="big"></p><p id="firm"></p>
+      <div class="pickers" id="fp-row"><span id="lf">First pick</span><div class="seg" id="fp" role="group" aria-labelledby="lf"></div></div>
+      <input id="quick" type="search" placeholder="Type a name, or tap a suggestion" aria-label="Type another champion" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+      <div class="acts" id="acts"></div></div></div>
     <ul class="why" id="why"></ul></div>
 </div></header>
 <style>
@@ -49,37 +70,44 @@ main{padding-block:28px 40px}.cols{display:grid;grid-template-columns:minmax(0,1
 .board{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .team h3{font-size:20px;padding-bottom:6px;border-bottom:4px solid var(--ink)}.team.us h3{border-color:var(--sky)}
 .bans{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:4px;margin-block:8px}
-.bans span{border:1px solid var(--line);border-radius:4px;padding:3px 6px;font-size:13px;min-height:28px;color:var(--red);text-decoration:line-through;overflow-wrap:anywhere}
-.bans span.skipped{color:var(--soft);text-decoration:none}
+.bans button,button.slot{font-weight:400;text-align:start;width:100%}button.slot{border:0}.bans span,.bans button{border:1px solid var(--line);border-radius:4px;padding:3px 6px;font-size:13px;min-height:32px;color:var(--red);text-decoration:line-through;overflow-wrap:anywhere}
+.bans .skipped{color:var(--soft);text-decoration:none}
 .slot{display:grid;align-content:center;min-height:54px;background:var(--panel);border-radius:6px;padding:6px 12px;margin-top:6px}
 .slot b{font:700 19px/1.1 "Saira Semi Condensed",sans-serif}.slot small{color:var(--soft);font-size:14px}
-.now{outline:3px solid var(--sky);outline-offset:-3px}.note{color:var(--soft);margin-top:12px}
-table{width:100%;border-collapse:collapse}th,td{text-align:start;padding:9px 8px 9px 0;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
+.now{outline:3px solid var(--sky);outline-offset:-3px}
+/* Only with a mouse: on a phone the last tapped box would stay lit. */
+@media(hover:hover) and (pointer:fine){.bans button:hover,button.slot:hover{outline:2px solid var(--sky);outline-offset:-2px}.cell:hover rect{fill:var(--sky);fill-opacity:.25}}
+.note{color:var(--soft);margin-top:12px}
+table{width:100%;border-collapse:collapse}th,td{overflow-wrap:anywhere;text-align:start;padding:9px 8px 9px 0;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
 td.miss{color:var(--red);font-weight:600}
 @media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
-#habits{margin-bottom:36px}
+#habits{margin-bottom:36px}#first-now{margin:0 0 14px}
 #brief-text{flex:1 1 100%;width:100%;min-height:180px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:8px;font:inherit;white-space:pre-wrap}
 #brief-status{margin-bottom:28px}
 </style>
 <main class="wrap">
-<details><summary>New series</summary><div class="tools"><input id="team-a" placeholder="Team A name" aria-label="Team A name"><input id="team-b" placeholder="Team B name" aria-label="Team B name"><button id="newseries">Start new series</button><button id="demo">C9 vs KC demo</button></div></details>
-  <section aria-labelledby="hh"><h2 id="hh"></h2><p class="note" id="hs"></p><div id="habits"></div>
+  <section id="likely" aria-labelledby="hh"><h2 id="hh"></h2><p class="note" id="hs"></p><div id="habits"></div>
     <div class="tools" id="brief-controls"><button id="copy-brief">Copy brief</button><textarea id="brief-text" rows="8" aria-label="Brief text" readonly hidden></textarea></div>
     <p class="note" id="brief-status" role="status"></p>
   </section>
 <div class="cols">
   <section aria-labelledby="bh"><div class="head"><h2 id="bh"></h2>
-      <div class="seg"><select id="firstpick" aria-label="First pick"></select><button id="back">Back</button><button id="next">Next real move</button><button id="clear">Clear game</button></div></div>
+      <div class="seg"><button id="next">Next real move</button><button id="skip">Skip ban</button></div></div><p class="note" id="first-now"></p>
     <div class="board" id="board"></div><p class="note" id="stage"></p></section>
-  <section aria-labelledby="ph"><h2 id="ph">Does the draft hold together?</h2>
-    <table><thead><tr><th>Check</th><th id="pa"></th><th id="pb"></th></tr></thead><tbody id="plan"></tbody></table></section>
+  <section aria-labelledby="ph"><h2 id="ph">What each draft has</h2>
+    <table><thead><tr><th>Part</th><th id="pa"></th><th id="pb"></th></tr></thead><tbody id="plan"></tbody></table></section>
 </div>
 <style>
 .gp{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:24px 40px;align-items:start}
 .gp select{border:1.5px solid var(--line);background:var(--bg);padding:6px 10px;max-width:100%}
-.gp .fits{color:var(--ink);font-weight:600}.gp .nofit{color:var(--red);font-weight:600}
+@media(max-width:560px){#gameplan>.tools{display:grid;gap:8px}#gameplan>.tools label{display:grid;grid-template-columns:78px minmax(0,1fr);gap:10px;align-items:center}}
+#gp-fit{margin:0 0 10px;font-weight:600}#gp-fit:empty{display:none}.role{border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px}.role label{display:flex;gap:10px;align-items:center}.role b.r{flex:0 0 66px}.role label select{flex:1 1 auto;min-width:0;max-width:320px}
+.role small{display:block;color:var(--soft);font-size:14px;margin-top:2px}.role p{margin:6px 0 0}
+.role.picked{display:grid;grid-template-columns:66px minmax(0,1fr);gap:10px;background:var(--panel);border-color:var(--panel)}.role.picked p{margin:0}
+.role.fit{background:var(--sky);border-color:var(--sky);color:#06202e}.role.fit small{color:#06202e}
 .mapbox svg{width:100%;max-width:420px;height:auto;display:block}
 .mapbox text{font:600 11px Barlow,sans-serif;fill:var(--ink)}
+.mapbox h3{font-size:21px;margin:0 0 10px}.mapbox .seg{margin-bottom:8px}.mapbox .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.mapbox #gp-map{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.cell{cursor:pointer}.cell rect{fill:transparent}.mapbox .cell text{font-size:10px;font-weight:500;fill:var(--soft)}.typed{margin-top:12px}.typed summary{font-size:15px;min-height:44px;display:list-item;padding-block:10px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--soft);margin-top:8px}
 .mapbox #gp-window{border-top:1px solid var(--line);margin-top:24px;padding-top:16px}
 .mapbox #gp-window h3{font-size:21px}
@@ -88,22 +116,11 @@ td.miss{color:var(--red);font-weight:600}
 .mapbox #gp-window dl>div+div{border-top:1px solid var(--line)}
 .mapbox #gp-window dd{margin:0;flex:0 0 auto;font:700 22px/1.1 "Saira Semi Condensed",sans-serif}
 @media(max-width:860px){.gp{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:560px){
-  .gp table{display:block}
-  .gp thead{display:none}
-  .gp tbody{display:grid;grid-template-columns:minmax(0,1fr);width:100%}
-  .gp tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 12px;padding:10px 0}
-  .gp td{min-width:0;padding:0;border:0;overflow-wrap:anywhere}
-  .gp td:first-child{grid-column:1/-1}
-  .gp td:nth-child(2)::before{content:"Task";display:block;color:var(--soft);font-size:12px}
-  .gp td:nth-child(3)::before{content:"Picked";display:block;color:var(--soft);font-size:12px}
-  .gp td:nth-child(4)::before{content:"Still pickable";display:block;color:var(--soft);font-size:12px}
-}
 </style>
 <details id="gameplan"><summary>Game plan</summary>
   <div class="tools">
     <label>Plan <select id="gp-plan" aria-label="Game plan">
-      <option value="none">No plan</option><option value="dive">Dive</option><option value="late">Late game</option>
+      <option value="auto">Automatic</option><option value="dive">Dive</option><option value="late">Play for late game</option>
     </select></label>
     <label>Side <select id="gp-side" aria-label="Side">
       <option value="blue">Blue side</option><option value="red">Red side</option>
@@ -113,23 +130,31 @@ td.miss{color:var(--red);font-weight:600}
   </div>
   <div class="gp">
     <div>
-      <table><thead><tr><th>Role</th><th>Task</th><th>Picked</th><th>Still pickable</th></tr></thead>
-      <tbody id="gp-rows"></tbody></table>
+      <p id="gp-fit"></p>
+      <div id="gp-rows"></div>
       <p class="note" id="gp-note"></p>
-      <p class="note">Coach rule, not tested. Staff and players decide.</p>
+      <p class="note">Types follow Riot's own champion classes, client labels and ratings. Only Sacrifice is a coach list. Plans are not tested. Staff and players decide.</p>
       <div id="gp-ref"></div>
       <p class="note">LEC and LCS 2026, before minute 25. These are counts, not a forecast: league squares matched the next catches better than a team's own squares.</p>
     </div>
     <div class="mapbox">
+      <h3 id="gp-map-title"></h3>
+      <div class="seg" id="gp-map-phase" role="group" aria-label="Game phase"></div>
+      <div class="seg" id="gp-map-stance" role="group" aria-label="Attack or defend"></div>
+      <div class="seg" id="gp-map-mode" role="group" aria-label="What a tap places"></div>
+      <p class="note" id="gp-map-help"></p>
       <div id="gp-map"></div>
       <div class="legend" id="gp-legend"></div>
-      <p class="note">Target and danger squares come from match data. Ward squares are a suggestion, not data. Staff decides.</p>
-      <div class="tools">
+      <p class="note" id="gp-map-data"></p>
+      <p class="note" id="gp-ward-data"></p>
+      <p class="note">LEC and LCS 2026. Counts of what pros did, not proof. Staff decides.</p>
+      <button id="gp-reset">Reset squares</button>
+      <details class="typed"><summary>Type the squares instead</summary><div class="tools">
         <input id="gp-main" aria-label="Main squares" placeholder="Main squares, e.g. C8, E5, H3">
-        <input id="gp-wards" aria-label="Ward squares" placeholder="Ward squares, e.g. D7, E6, G4">
+        <input id="gp-wards" aria-label="Ward squares" placeholder="Ward squares, e.g. E4, D5, B7">
         <input id="gp-obj" aria-label="Objective squares" placeholder="Baron, Dragon squares, e.g. C6, F3">
-        <button id="gp-apply">Apply squares</button><button id="gp-reset">Reset squares</button>
-      </div>
+        <button id="gp-apply">Apply squares</button>
+      </div></details>
       <p class="note" id="gp-err" role="alert"></p>
       <section id="gp-window">
         <h3>Two minutes before an objective</h3>
@@ -147,16 +172,16 @@ td.miss{color:var(--red);font-weight:600}
 <style>
 .pick{margin-top:40px}.tools{display:flex;flex-wrap:wrap;gap:8px;margin-block:12px}
 .tools input{flex:1 1 200px;border:1.5px solid var(--line);background:var(--bg);padding:6px 12px}
-.tools button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tools select{border:1.5px solid var(--line);background:var(--bg);padding:6px 10px;max-width:100%}.tools button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:6px;max-height:420px;overflow:auto;padding:3px}
 .grid button{display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:start;border:1px solid var(--line);padding:6px 10px;font-weight:500}
-.grid span{color:var(--soft);font-size:14px;white-space:nowrap}
+.grid span{color:var(--soft);font-size:14px;white-space:nowrap}.grid .name{color:inherit;font-size:inherit;white-space:normal}
 </style>
-<section class="pick" aria-labelledby="ch"><h2 id="ch">Overrule it: choose any champion</h2>
+<section class="pick" id="pick" aria-labelledby="ch"><h2 id="ch">Overrule it: choose any champion</h2>
   <div class="tools"><input id="q" type="search" placeholder="Search champion" aria-label="Search champion"><div class="seg" id="roles" role="group" aria-label="Role"></div></div>
   <div class="grid" id="grid"></div></section>
 <style>
-.lower{margin-top:40px}.row{display:grid;grid-template-columns:84px minmax(0,1fr) 92px;gap:12px;align-items:center;margin-top:10px}
+.lower{margin-top:40px}.row{display:grid;grid-template-columns:118px minmax(0,1fr) 92px;gap:12px;align-items:center;margin-top:10px}
 .track{height:20px;background:var(--panel);border-radius:4px;overflow:hidden}.track i{display:block;height:100%;background:var(--sky)}
 .track.hot i{background:var(--red)}.row b,.row span{font-size:15px}
 .pools{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin-top:12px}.pools label{display:grid;gap:3px;font-size:15px;font-weight:600}
@@ -169,9 +194,9 @@ details p{max-width:70ch;margin-bottom:12px}
   <section aria-labelledby="fh"><h2 id="fh"></h2><div id="left"></div></section>
 </div>
 <section class="lower" aria-labelledby="oh"><h2 id="oh">Player comfort picks</h2>
-  <p class="note">Separate champions with commas. The starting names were mentioned on the broadcast; they are not statistics.</p>
+  <p class="note" id="pools-note"></p>
   <div class="pools" id="pools"></div><p class="note" id="perr" role="status"></p></section>
-<details><summary>Patch update</summary><div class="tools">
+<details><summary>Patch update<span id="patch-now"></span></summary><p class="note" id="patch-key"></p><div class="tools">
 <input id="patch-name" placeholder="Patch name, e.g. 27.1" aria-label="Patch name">
 <input id="patch-buffed" placeholder="Buffed, comma separated" aria-label="Buffed">
 <input id="patch-nerfed" placeholder="Nerfed, comma separated" aria-label="Nerfed">
@@ -180,7 +205,7 @@ details p{max-width:70ch;margin-bottom:12px}
 <button id="patch-apply">Apply patch input</button><button id="patch-clear">Clear patch input</button>
 <p id="patch-err" role="alert"></p></div></details>
 <details><summary>How the call is made, and what it cannot do yet</summary>
-  <p>Every champion starts with how often pros picked or banned it in the last 60 LEC and LCS games. Coach rules add or take away a few points. The opponent's first three bans follow the repeat-ban list. Every legal champion is also evaluated for player comfort, matchups against picks already shown, answers it leaves open, and holes in the team plan: one core, late-game insurance, engage, frontline and mixed damage. Bans also prioritize champions that answer a pick you already made. The highest score becomes the call.</p>
+  <p>Every champion starts with how often pros picked or banned it in the last 60 LEC and LCS games. Coach rules add or take away a few points. The opponent's first three bans follow the repeat-ban list. Every legal champion is also evaluated for player comfort, matchups against picks already shown, answers it leaves open, and what the team does not have yet: a hypercarry, an initiator or diver, a tank or bruiser, and both damage types. Those types follow Riot's own classes and labels. How many points each one adds is set by hand. Bans also prioritize champions that answer a pick you already made. The highest score becomes the call.</p>
   <p>Scores are not win rates. Matchup notes come from the Caedrel co-stream of this series, Master+ win rates for Locke, and general knowledge. They need checking against official match data before a coach relies on them.</p>
   <p>Picks and bans are from the public record at gol.gg. The order inside a double pick is not published, and the Game 2 pick order was taken from the broadcast.</p>
   <p>Fan-made prototype. Not affiliated with or endorsed by Riot Games, Cloud9, Karmine Corp, GRID or JetBrains.</p></details>

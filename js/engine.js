@@ -1,6 +1,8 @@
 // Draft engine: pure functions, no DOM, so every rule can be tested.
-import { CHAMPS, COUNTERS, DEFAULT_PATCH, MID_TYPES, ROLES, SERIES, TEAMS } from './data.js';
+import { CHAMPS, COUNTERS, DEFAULT_PATCH, ROLES, SACRIFICE, SERIES, TEAMS } from './data.js';
 import { PRO_BANS, PRO_GAMES, PRO_PICKS } from './pro-picks.js';
+import { CLASSES } from './classes.js';
+import { PHASE_WARDS } from './map-wards.js';
 
 // F = team with first pick, S = the other team. Standard 20-step tournament draft.
 export const ORDER = ('F.b S.b F.b S.b F.b S.b F.p S.p S.p F.p F.p S.p ' +
@@ -63,11 +65,16 @@ export function readState({ games, g, pools, you }) {
   const game = games[g], actions = game.actions, step = actions.length;
   const locked = lockedBefore(games, g);
   const gone = new Set([...Object.keys(locked), ...actions.map(a => a.champ).filter(Boolean)]);
+  // Going back to an earlier game: a champion picked in a later game cannot be picked here too. It can still be banned.
+  const later = {};
+  if (ORDER[step]?.type === 'pick') games.slice(g + 1).forEach((x, i) => x.actions.forEach(a => {
+    if (a.type === 'pick' && !locked[a.champ]) { later[a.champ] ??= g + i + 2; gone.add(a.champ); }
+  }));
   const picks = { C9: [], KC: [] }, bans = { C9: [], KC: [] };
   actions.forEach(a => (a.type === 'pick' ? picks : bans)[a.team].push(a));
   const roles = { C9: assignRoles(picks.C9) || {}, KC: assignRoles(picks.KC) || {} };
   const openRoles = t => ROLES.filter(r => !Object.values(roles[t]).includes(r));
-  return { game, actions, step, done: step >= ORDER.length, locked, gone, picks, bans, roles, openRoles, pools, you, games, g,
+  return { game, actions, step, done: step >= ORDER.length, locked, later, gone, picks, bans, roles, openRoles, pools, you, games, g,
     turn: step < ORDER.length ? { team: teamAt(game.first, step), type: ORDER[step].type } : null };
 }
 
@@ -85,26 +92,36 @@ const roleFor = (st, team, champ) => {
 // Why a champion cannot be picked now, in plain words for the picker.
 export function unavailableReason(st, team, champ) {
   if (st.locked[champ]) return `used G${st.locked[champ]}`;
+  if (st.later?.[champ]) return `used G${st.later[champ]}`;
   if (st.gone.has(champ)) return 'taken';
   if (st.done) return '';
   const roles = CHAMPS[champ].roles;
   if (!roleFor(st, team, champ)) return `${roles.join('/')} already filled`;
   return '';
 }
+// Can the move at this index be changed to another champion? Empty text means yes, otherwise the reason.
+export function whyNotChange(st, index, champ) {
+  const move = st.actions[index];
+  if (champ === move.champ) return 'no change';
+  if (st.locked[champ]) return `used G${st.locked[champ]}`;
+  if (st.actions.some((a, i) => i !== index && a.champ === champ)) return 'taken';
+  if (move.type !== 'pick') return '';
+  const later = st.games.findIndex((x, i) => i > st.g && x.actions.some(a => a.type === 'pick' && a.champ === champ));
+  if (later >= 0) return `used G${later + 1}`;
+  return '';
+}
 const openAnswers = (st, champ, enemy) => (COUNTERS[champ] || [])
   .filter(c => !st.gone.has(c.by) && c.by !== champ && roleFor(st, enemy, c.by));
 const inPool = (st, team, champ, role) => (st.pools[team][role] || []).includes(champ);
 
-// Plan checks: anchor, one core, late insurance, engage, frontline, damage mix.
+// What a draft has, from the official classes and labels. Facts, not warnings: nothing here is called missing.
 export function plan(st, team) {
   const names = st.picks[team].map(p => p.champ);
-  const find = f => names.filter(f);
-  const core = find(n => has(n, 'core'));
-  const late = find(n => CHAMPS[n].peak === 3);
-  const ad = find(n => CHAMPS[n].dmg === 'AD').length;
+  const find = f => names.filter(n => f(CHAMPS[n]));
+  const ad = find(c => c.dmg === 'AD').length;
   return {
-    anchor: names[0] || null, core, late,
-    engage: find(n => has(n, 'engage')), front: find(n => has(n, 'front')),
+    anchor: names[0] || null, hyper: find(isHyper), engage: find(isEngage), solid: find(isSolid),
+    marksman: find(c => isClass(c, 'Marksman')),
     ad, ap: names.length - ad, count: names.length,
   };
 }
@@ -112,8 +129,8 @@ export function plan(st, team) {
 
 export function patchWhy(st, champ) {
   const p = st.patch; if (!p) return null;
-  if (p.buffed?.includes(champ)) return { pts: 1, text: `Buffed in ${p.name} (your input)` };
-  if (p.nerfed?.includes(champ)) return { pts: -1, text: `Nerfed in ${p.name} (your input)` };
+  if (p.buffed?.includes(champ)) return { pts: 1, text: `Buffed in ${p.name}` };
+  if (p.nerfed?.includes(champ)) return { pts: -1, text: `Nerfed in ${p.name}` };
   if (p.adjusted?.includes(champ)) return { pts: 0, text: `Adjusted in ${p.name}` };
   return null;
 }
@@ -143,21 +160,19 @@ export function scorePick(st, team, champ) {
     if (open.length) add(-Math.min(3, open.length * 1.1), `Leaves ${open.map(x => x.by).join(', ')} open as an answer`);
   }
 
-  if (!mine.length) add((c.roles.length - 1) * 0.7, `Anchor can flex between ${c.roles.join(' and ')}`);
-  if (has(champ, 'core')) p.core.length ? add(-2.5, `Second core next to ${p.core[0]}: they fight over the same gold`)
-    : add(0.8 + 1.6 * late, 'Gives the team its one core');
-  if (c.peak === 3 && !p.late.length) add(0.8 + 1.6 * late, 'Late-game insurance');
-  if (has(champ, 'engage') && !p.engage.length) add(0.6 + 1.6 * late, 'Adds the missing engage');
-  if (has(champ, 'front') && !p.front.length) add(0.6 + 1.6 * late, 'Adds the missing frontline');
+  if (!mine.length) add((c.roles.length - 1) * 0.7, `First pick can flex between ${c.roles.join(' and ')}`);
+  if (isHyper(c)) p.hyper.length ? add(-2.5, `Second hypercarry next to ${p.hyper[0]}`) : add(0.8 + 1.6 * late, 'Adds a hypercarry');
+  if (isEngage(c) && !p.engage.length) add(0.6 + 1.6 * late, 'Adds an initiator or diver');
+  if (isSolid(c) && !p.solid.length) add(0.6 + 1.6 * late, 'Adds a tank or bruiser');
   if (mine.length >= 2) {
     if (!p[c.dmg.toLowerCase()]) add(0.8 + 1.2 * late, `First ${c.dmg} damage, breaks single-resist stacking`);
     else if (mine.length >= 3 && !p[c.dmg === 'AD' ? 'ap' : 'ad']) add(-2, `Team stays all ${c.dmg}`);
   }
 
-  const dive = theirs.filter(t => has(t.champ, 'dive')).length;
-  const tanks = theirs.filter(t => has(t.champ, 'tank'));
-  if (dive >= 2 && (has(champ, 'antidash') || has(champ, 'peel'))) add(1.4, `Protects against ${dive} divers`);
-  if (dive >= 2 && has(champ, 'still')) add(-1.4, `Immobile into ${dive} divers`);
+  const dive = theirs.filter(t => isDiver(CHAMPS[t.champ])).length;
+  const tanks = theirs.filter(t => isTank(CHAMPS[t.champ]));
+  if (dive >= 2 && (has(champ, 'antidash') || isGuard(c))) add(1.4, `Protects against ${dive} divers`);
+  if (dive >= 2 && !isMobile(c) && !isSolid(c) && !isGuard(c) && rated(c, 'mobility') === 1) add(-1.4, `Low mobility into ${dive} divers`);
   if (tanks.length && has(champ, 'antitank')) add(Math.min(2.4, 1.2 * tanks.length), `Shreds ${tanks.map(t => t.champ).join(' and ')}`);
 
   const pw = patchWhy(st, champ); if (pw) why.push(pw);
@@ -180,8 +195,8 @@ export function scoreBan(st, team, champ) {
   });
   if (inPool(st, enemy, champ, role)) add(1.6, `Comfort pick for their ${role} player`);
   const missing = plan(st, enemy);
-  if (missing.count >= 3 && !missing.engage.length && has(champ, 'engage')) add(1, 'They still need engage');
-  if (missing.count >= 3 && !missing.late.length && c.peak === 3) add(1, 'They still need late game');
+  if (missing.count >= 3 && !missing.engage.length && isEngage(c)) add(1, 'They have no initiator or diver yet');
+  if (missing.count >= 3 && !missing.hyper.length && isHyper(c)) add(1, 'They have no hypercarry yet');
   const pw = patchWhy(st, champ); if (pw) why.push(pw);
   return finish(champ, role, why);
 }
@@ -292,8 +307,8 @@ export const loadSeries = () => SERIES.games.map(game => ({ first: game.first, w
 
 // --- Game plan -------------------------------------------------------------
 // A plan never changes scores or the main call. It only lists, per role,
-// what the plan needs, whether the drafted champion fits, and up to three
-// champions that can still be picked, ordered by the existing pick score.
+// the drafted champion with its types, or up to three champions that can
+// still be picked, ordered by the existing pick score.
 
 // Which patch input applies: the coach's own if they entered (or cleared)
 // one, otherwise the shipped default for a new series. The demo was played
@@ -306,77 +321,137 @@ export function effectivePatch(patch, demo, fallback = DEFAULT_PATCH) {
 export const midTypesOf = champ =>
   Object.entries(MID_TYPES).filter(([, t]) => t.champs.includes(champ)).map(([k]) => k);
 
-const championsWith = (role, predicate) => Object.values(CHAMPS)
-  .filter(champ => champ.roles.includes(role) && predicate(champ))
-  .map(champ => champ.name);
-const roleType = (role, label, predicate) => ({ label, champs: championsWith(role, predicate) });
-const tagged = (champ, tag) => champ.tags.includes(tag);
 
+// Types are rules over official facts (js/classes.js): Riot's classes, role tags, client labels and ratings, and attack range.
+// The scores use the same rules. Only Sacrifice, a mid who trades with the enemy core, is a list made by a coach.
+const isClass = (c, ...names) => CLASSES[c.name].classes.some(x => names.includes(x));
+const rated = (c, what) => CLASSES[c.name].ratings[['damage', 'toughness', 'control', 'mobility', 'utility'].indexOf(what)];
+const MAGES = ['Burst', 'Battlemage', 'Artillery'];
+const isTank = c => isClass(c, 'Vanguard', 'Warden') || CLASSES[c.name].riot[0] === 'Tank';
+const isBruiser = c => !isTank(c) && !isClass(c, ...MAGES) && CLASSES[c.name].riot.includes('Fighter')
+  && rated(c, 'toughness') >= 2 && (!isClass(c, 'Skirmisher') || isClass(c, 'Diver', 'Juggernaut'));
+const isLabel = (c, ...labels) => CLASSES[c.name].tags.some(t => labels.includes(t)); // Riot's own labels in the game client
+const isDiver = c => isClass(c, 'Diver') || isLabel(c, 'Dive') || (!isTank(c) && isClass(c, 'Assassin', 'Skirmisher') && rated(c, 'mobility') >= 2);
+const isRanged = c => isClass(c, 'Marksman', ...MAGES) || CLASSES[c.name].range >= 300
+  || (isClass(c, 'Specialist') && rated(c, 'damage') === 3 && rated(c, 'toughness') === 1);
+const isControl = c => rated(c, 'control') === 3 || isLabel(c, 'Crowd Control');
+const isMobile = c => rated(c, 'mobility') === 3 || isLabel(c, 'Mobile');
+const isHyper = c => isLabel(c, 'Hypercarry');
+const isInitiator = c => isClass(c, 'Vanguard') || isLabel(c, 'Initiator');
+const isSolid = c => isTank(c) || isBruiser(c);
+const isEngage = c => isInitiator(c) || isClass(c, 'Diver') || isLabel(c, 'Dive');
+const isGuard = c => isClass(c, 'Enchanter', 'Warden') || isLabel(c, 'Ally Protection');
+
+const championsWith = (role, predicate) => Object.values(CHAMPS).filter(c => c.roles.includes(role) && predicate(c)).map(c => c.name);
+const classText = name => `Class: ${CLASSES[name].classes.join(', ')}`;
+const roleType = (role, label, predicate) => ({ label, champs: championsWith(role, predicate) });
 export const ROLE_TYPES = {
   top: {
-    tank: roleType('top', 'Tank', c => tagged(c, 'tank')),
-    dive: roleType('top', 'Dive', c => tagged(c, 'dive')),
-    late: roleType('top', 'Late carry', c => c.peak === 3 && !tagged(c, 'tank')),
+    tank: roleType('top', 'Tank', isTank),
+    bruiser: roleType('top', 'Bruiser', isBruiser),
+    duelist: roleType('top', 'Duelist', c => isClass(c, 'Skirmisher') || isLabel(c, 'Duelist')),
+    dive: roleType('top', 'Dive', isDiver),
+    control: roleType('top', 'Crowd control', isControl),
+    ranged: roleType('top', 'Mage or ranged', isRanged),
+    hyper: roleType('top', 'Hypercarry', isHyper),
   },
   jungle: {
-    engage: roleType('jungle', 'Engage', c => tagged(c, 'dive') && tagged(c, 'engage')),
-    tank: roleType('jungle', 'Tank', c => tagged(c, 'tank')),
-    late: roleType('jungle', 'Late carry', c => c.peak === 3 && !tagged(c, 'tank')),
+    dive: roleType('jungle', 'Dive', isDiver),
+    control: roleType('jungle', 'Crowd control', isControl),
+    tank: roleType('jungle', 'Tank', isTank),
+    bruiser: roleType('jungle', 'Bruiser', isBruiser),
+    assassin: roleType('jungle', 'Assassin', c => isClass(c, 'Assassin')),
+    duelist: roleType('jungle', 'Duelist', c => isClass(c, 'Skirmisher') || isLabel(c, 'Duelist')),
+    ranged: roleType('jungle', 'Mage or ranged', isRanged),
+    hyper: roleType('jungle', 'Hypercarry', isHyper),
   },
   bot: {
-    core: roleType('bot', 'Late core', c => tagged(c, 'core') && c.peak === 3),
-    poke: roleType('bot', 'Poke', c => tagged(c, 'poke')),
-    dive: roleType('bot', 'Dive', c => tagged(c, 'dive')),
+    hyper: roleType('bot', 'Hypercarry', isHyper),
+    attack: roleType('bot', 'Auto-attack', c => isLabel(c, 'Auto-attack')),
+    burst: roleType('bot', 'Burst', c => isLabel(c, 'Burst')),
+    mobile: roleType('bot', 'High mobility', isMobile),
+    long: roleType('bot', 'Long range', c => isLabel(c, 'Long Range') || isClass(c, 'Artillery') || CLASSES[c.name].range >= 600),
+    area: roleType('bot', 'Area damage', c => isLabel(c, 'AoE')),
+    control: roleType('bot', 'Crowd control', isControl),
+    utility: roleType('bot', 'Helps the team', c => rated(c, 'utility') >= 2 || isGuard(c)),
+    mage: roleType('bot', 'Mage', c => CLASSES[c.name].riot[0] === 'Mage'),
   },
   support: {
-    engage: roleType('support', 'Engage', c => tagged(c, 'engage') && tagged(c, 'front')),
-    peel: roleType('support', 'Peel', c => tagged(c, 'peel')),
-    pick: roleType('support', 'Pick', c => tagged(c, 'pick')),
+    engage: roleType('support', 'Initiator', isInitiator),
+    pick: roleType('support', 'Catcher', c => isClass(c, 'Catcher')),
+    peel: roleType('support', 'Ally protection', isGuard),
+    control: roleType('support', 'Crowd control', isControl),
+    mage: roleType('support', 'Mage', c => CLASSES[c.name].riot[0] === 'Mage'),
+    fighter: roleType('support', 'Fighter or assassin', c => isClass(c, 'Diver', 'Juggernaut', 'Assassin')),
   },
 };
+
+export const MID_TYPES = {
+  flex: roleType('mid', 'In and out', isMobile),
+  burst: roleType('mid', 'Burst', c => isClass(c, 'Burst', 'Assassin') || isLabel(c, 'Burst')),
+  sacrifice: { label: 'Sacrifice', champs: SACRIFICE },
+  hyper: roleType('mid', 'Hypercarry', isHyper),
+  steady: roleType('mid', 'Sustained damage', c => isLabel(c, 'Sustained Damage')),
+  area: roleType('mid', 'Area damage', c => isLabel(c, 'AoE')),
+  long: roleType('mid', 'Long fight', c => isClass(c, 'Battlemage', 'Skirmisher', 'Juggernaut') || isLabel(c, 'Battlecaster')),
+  poke: roleType('mid', 'Poke', c => isClass(c, 'Artillery') || isLabel(c, 'Long Range')),
+  control: roleType('mid', 'Crowd control', isControl),
+};
+const typesFor = role => role === 'mid' ? MID_TYPES : ROLE_TYPES[role];
+// What is this champion in this role? Labels only.
+export const typesOf = (champ, role) => Object.values(typesFor(role)).filter(t => t.champs.includes(champ)).map(t => t.label);
 
 export const MID_TYPE_NOTES = {
   sacrifice: 'Needs a second carry to finish the fight.',
   long: 'Needs a frontline and peel.',
-  late: 'Needs a safe early game.',
+  hyper: 'Needs a safe early game.',
   poke: 'Needs protection from hard engage.',
 };
 
 const PLAN_MID_TYPES = {
   dive: ['flex', 'burst', 'sacrifice'],
-  late: ['scaling', 'late', 'area', 'long', 'poke'],
+  late: ['hyper', 'steady', 'area', 'long', 'poke'],
 };
 
 // task: what the role must do. fits: does a champion meet the plan need?
+const inType = (role, key, n) => ROLE_TYPES[role][key].champs.includes(n);
 const PLAN_NEEDS = {
   dive: {
-    top: { task: 'Dive with the team', fits: n => has(n, 'dive') },
-    jungle: { task: 'Dive and engage', fits: n => has(n, 'dive') && has(n, 'engage') },
+    top: { task: 'Dive with the team', fits: n => inType('top', 'dive', n) },
+    jungle: { task: 'Dive or crowd control', fits: n => inType('jungle', 'dive', n) || inType('jungle', 'control', n) },
     mid: { task: 'In-and-out, burst, or sacrifice mid', fits: n => midTypesOf(n).some(t => PLAN_MID_TYPES.dive.includes(t)) },
-    bot: { task: 'Dive in with the team', fits: n => has(n, 'dive') },
-    support: { task: 'Engage and frontline', fits: n => has(n, 'engage') && has(n, 'front') },
+    bot: { task: 'High mobility, to follow the dive', fits: n => inType('bot', 'mobile', n) },
+    support: { task: 'Initiator or catcher with crowd control', fits: n => inType('support', 'control', n) && (inType('support', 'engage', n) || inType('support', 'pick', n)) },
   },
   late: {
-    top: { task: 'Tank', fits: n => has(n, 'tank') },
-    jungle: { task: 'Tank', fits: n => has(n, 'tank') },
-    mid: { task: 'Scaling, late, area, long-fight, or poke mid', fits: n => midTypesOf(n).some(t => PLAN_MID_TYPES.late.includes(t)) },
-    bot: { task: 'Late-game core', fits: n => has(n, 'core') && CHAMPS[n].peak === 3 },
-    support: { task: 'Peel for the core', fits: n => has(n, 'peel') },
+    top: { task: 'Tank or hypercarry', fits: n => inType('top', 'tank', n) || inType('top', 'hyper', n) },
+    jungle: { task: 'Tank or hypercarry', fits: n => inType('jungle', 'tank', n) || inType('jungle', 'hyper', n) },
+    mid: { task: 'Hypercarry, sustained or area damage, long-fight, or poke mid', fits: n => midTypesOf(n).some(t => PLAN_MID_TYPES.late.includes(t)) },
+    bot: { task: 'Hypercarry or auto-attack carry', fits: n => inType('bot', 'hyper', n) || inType('bot', 'attack', n) },
+    support: { task: 'Protect the carry', fits: n => inType('support', 'peel', n) },
   },
 };
 
+// How many of the picks so far fit each plan, and the plan that fits best. A tie names no plan, and neither do one or
+// two picks: in 196 Worlds 2026 drafts the plan read from one pick turned into the other one 21% of the time, from three 8%.
+export const PLAN_PICKS = 3;
+export function autoPlan(st, team) {
+  const names = st.picks[team].map(p => p.champ), fit = plan => names.filter(n => PLAN_NEEDS[plan][st.roles[team][n]]?.fits(n)).length;
+  const dive = fit('dive'), late = fit('late');
+  return { dive, late, picks: names.length, plan: names.length < PLAN_PICKS || dive === late ? 'none' : dive > late ? 'dive' : 'late' };
+}
+
+// A role that is already picked shows that champion and its types. An open role shows who is still pickable:
+// for the plan, for the type the coach asks for, or simply the best left when there is no plan.
 export function gamePlan(st, team, planName, midType = 'any', roleTypes = {}) {
   const needs = PLAN_NEEDS[planName];
-  if (!needs) return [];
   return ROLES.map(role => {
-    const need = needs[role];
-    const pickedName = st.picks[team].map(p => p.champ).find(n => st.roles[team][n] === role) || null;
-    const type = roleTypes?.[role] ?? (role === 'mid' ? midType : 'any');
-    const types = role === 'mid' ? MID_TYPES : ROLE_TYPES[role];
-    const task = type === 'any' ? need.task : types[type]?.label ?? need.task;
-    const fits = n => type !== 'any'
-      ? types[type]?.champs.includes(n) ?? false
-      : need.fits(n);
+    const need = needs?.[role], types = typesFor(role);
+    const champ = st.picks[team].map(p => p.champ).find(n => st.roles[team][n] === role);
+    if (champ) { const list = typesOf(champ, role);
+      return { role, task: need?.task ?? '', suggestions: [], picked: { champ, fits: !!need?.fits(champ), types: list.length ? list : [classText(champ)] } }; }
+    const asked = roleTypes?.[role] ?? (role === 'mid' ? midType : 'any'), type = types[asked];
+    const fits = n => type ? type.champs.includes(n) : need ? need.fits(n) : true;
     const suggestions = Object.keys(CHAMPS)
       .filter(n => CHAMPS[n].roles.includes(role) && !st.gone.has(n) && fits(n))
       .map(n => scorePick(st, team, n))
@@ -384,10 +459,7 @@ export function gamePlan(st, team, planName, midType = 'any', roleTypes = {}) {
       .sort((a, b) => b.score - a.score || a.champ.localeCompare(b.champ))
       .slice(0, 3)
       .map(x => x.champ);
-    return {
-      role, task, suggestions,
-      picked: pickedName ? { champ: pickedName, fits: fits(pickedName) } : null,
-    };
+    return { role, task: type?.label ?? need?.task ?? '', suggestions, picked: null };
   });
 }
 
@@ -396,22 +468,22 @@ export function seriesBrief(state, you) {
   const them = other(you), locked = lockedBefore(games, g);
   const bans = repeatBans(games, g, them, locked, 5, state.patchBans?.length ? state.patchBans : undefined);
   const left = poolLeft(locked);
-  const rows = gamePlan(state, you, planName, state.midType ?? 'any', state.roleTypes ?? {});
+  const rows = PLAN_NEEDS[planName] ? gamePlan(state, you, planName, state.midType ?? 'any', state.roleTypes ?? {}) : [];
   const teamName = team => state.names?.[team] || TEAMS[team]?.name || team;
   const lines = [
     `One Call brief: ${teamName(you)} vs ${teamName(them)}, before Game ${g + 1}`,
     `First pick: ${teamName(games[g].first)}`,
     '',
-    `Bans ${teamName(them)} are likely to ${bans.games ? 'repeat' : 'use in Game 1'}:`,
-    ...bans.rows.map((row, i) => `${i + 1}. ${row.champ} (${row.why.toLowerCase()})`),
+    `Bans ${teamName(them)} are likely to ${bans.games ? 'repeat' : `use in Game ${g + 1}`}:`,
+    ...bans.rows.map((row, i) => `${i + 1}. ${row.champ} (${row.why.toLowerCase().replace(/^1 of 1 games$/, '1 of 1 game')})`),
     '',
     `Fearless has locked ${Object.keys(locked).length} champions.`,
     `Left per role: ${left.map(row => `${row.role} ${row.left}`).join(', ')}.`,
   ];
   if (rows.length) {
-    const labels = { dive: 'Dive', late: 'Late game' };
+    const labels = { dive: 'Dive', late: 'Play for late game' };
     lines.push('', `Game plan: ${labels[planName] || planName}`,
-      ...rows.map(row => `${row.role[0].toUpperCase()}${row.role.slice(1)}: ${row.task}. Still pickable: ${row.suggestions.join(', ') || 'None'}`));
+      ...rows.map(row => `${row.role[0].toUpperCase()}${row.role.slice(1)}: ${row.task}. ${row.picked ? `Picked: ${row.picked.champ}` : `Still pickable: ${row.suggestions.join(', ') || 'None'}`}`));
   }
   lines.push('', 'The ban list was tested on Worlds 2026. Everything else is a reference. Staff and players decide.');
   return lines.join('\n');
@@ -426,7 +498,27 @@ export function flip(square) {
   return `${'ABCDEFGH'[7 - row]}${8 - col}`;
 }
 
-export const MAP_DEFAULTS = {
-  dive: { label: 'Target', main: ['C8', 'E5', 'H3'], wards: ['D7', 'E6', 'G4'], objectives: [['C6', 'Baron'], ['F3', 'Dragon']] },
-  late: { label: 'Danger', main: ['A6', 'D4', 'F1'], wards: ['B6', 'E4', 'F2'], objectives: [['C6', 'Baron'], ['F3', 'Dragon']] },
+// Three phases, and two ways to play each one.
+// Red squares: where LEC and LCS teams caught a lone opponent in that phase (js/map-phases.js).
+// Early: the top square of each lane. Mid: both side lanes and both river corners. Late: no square
+// stands out, so there are none. Defend shows the same squares from the other side.
+// Ward squares: where pros put Control Wards when 1,500+ gold ahead (attack) or behind (defend),
+// from js/map-wards.js. Counts of what pros did, not proof that it wins.
+const OBJECTIVES = [['C6', 'Baron'], ['F3', 'Dragon']];
+const phase = (key, label, minutes, targets) => ({
+  label, minutes,
+  attack: { label: 'Target', main: targets, wards: PHASE_WARDS[key].attack.top, objectives: OBJECTIVES },
+  defend: { label: 'Danger', main: targets.map(flip), wards: PHASE_WARDS[key].defend.top, objectives: OBJECTIVES },
+});
+export const MAP_PHASES = {
+  early: phase('early', 'Early game', 'before minute 14', ['C8', 'E5', 'H3']),
+  mid: phase('mid', 'Mid game', 'from minute 14 to 25', ['C8', 'H3', 'B7', 'G2']),
+  late: phase('late', 'Late game', 'after minute 25', []),
 };
+
+// How many of the phase's catches happened on these squares?
+export function catchShare(catches, squares, stance) {
+  const seen = squares.map(sq => stance === 'defend' ? flip(sq) : sq);
+  const n = seen.reduce((sum, sq) => sum + (catches.squares[sq] || 0), 0);
+  return { n, total: catches.total, percent: Math.round(100 * n / catches.total) };
+}
